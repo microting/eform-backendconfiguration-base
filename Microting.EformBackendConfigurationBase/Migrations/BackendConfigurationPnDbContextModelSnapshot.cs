@@ -3315,6 +3315,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AppBadge")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("AppBuild")
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
@@ -3400,6 +3403,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AppBadge")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("AppBuild")
                         .HasColumnType("longtext");
@@ -7717,6 +7723,38 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UploadedDataVersions");
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.WorkerTaskBadgeCount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ComputedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("OpenTaskCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SdkSiteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SdkSiteId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkerTaskBadgeCounts_SdkSiteId");
+
+                    b.ToTable("WorkerTaskBadgeCounts");
                 });
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.WorkorderCase", b =>

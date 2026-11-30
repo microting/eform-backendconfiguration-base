@@ -57,4 +57,6 @@ public class DeviceTokenVersion : PnBase
     public DateTime? LastSeenAt { get; set; }
 
     public bool TaskReminders { get; set; }
+
+    public bool AppBadge { get; set; }
 }
