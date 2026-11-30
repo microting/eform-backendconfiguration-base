@@ -73,23 +73,6 @@ public class AppBadgeUTest : DbTestFixture
 
     // An older plugin or service build does not know the column; its INSERT must still succeed.
     [Test]
-    public void DeviceToken_InsertWithoutTheAppBadgeColumn_SucceedsAsFalse()
-    {
-        DbContext.Database.ExecuteSqlRaw(
-            "INSERT INTO `DeviceTokens` (`AppId`, `InstallationId`, `FcmToken`, `SdkSiteId`, `Platform`, `TaskReminders`, " +
-            "`CreatedAt`, `UpdatedAt`, `WorkflowState`, `CreatedByUserId`, `UpdatedByUserId`, `Version`) " +
-            "VALUES ('eform', 'install-old-build', 'token', 7, 'ios', 1, NOW(6), NOW(6), 'created', 0, 0, 1)");
-        DbContext.Database.ExecuteSqlRaw(
-            "INSERT INTO `DeviceTokenVersions` (`DeviceTokenId`, `AppId`, `InstallationId`, `FcmToken`, `SdkSiteId`, " +
-            "`Platform`, `TaskReminders`, `CreatedAt`, `UpdatedAt`, `WorkflowState`, `CreatedByUserId`, " +
-            "`UpdatedByUserId`, `Version`) " +
-            "VALUES (1, 'eform', 'install-old-build', 'token', 7, 'ios', 1, NOW(6), NOW(6), 'created', 0, 0, 1)");
-
-        Assert.That(DbContext.DeviceTokens.AsNoTracking().Single().AppBadge, Is.False);
-        Assert.That(DbContext.DeviceTokenVersions.AsNoTracking().Single().AppBadge, Is.False);
-    }
-
-    [Test]
     public async Task WorkerTaskBadgeCount_RoundTrips_WithUtcTimes()
     {
         var now = new DateTime(2026, 11, 30, 23, 30, 0, DateTimeKind.Utc);

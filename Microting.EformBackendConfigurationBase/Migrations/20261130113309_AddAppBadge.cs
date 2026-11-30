@@ -30,8 +30,7 @@ CREATE TABLE IF NOT EXISTS `WorkerTaskBadgeCounts` (
     UNIQUE INDEX `UX_WorkerTaskBadgeCounts_SdkSiteId` (`SdkSiteId`)
 ) CHARACTER SET=utf8mb4;");
 
-        // Opt-in for the app-icon badge. The database default keeps existing installs, old app
-        // versions and older plugin/service builds (whose INSERT does not name the column) at false.
+        // Default false; see DeviceToken.AppBadge.
         migrationBuilder.Sql(
             "ALTER TABLE `DeviceTokens` ADD COLUMN IF NOT EXISTS `AppBadge` tinyint(1) NOT NULL DEFAULT FALSE;");
         migrationBuilder.Sql(
