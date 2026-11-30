@@ -28,6 +28,7 @@ using eFormApi.BasePn.Abstractions;
 using eFormApi.BasePn.Infrastructure.Database.Entities;
 using Entities;
 using System;
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Extensions.Seed;
@@ -243,6 +244,9 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
 
     // Task reminder outbox, hard-deleted after 30 days (see TaskNotificationOutbox).
     public DbSet<TaskNotification> TaskNotifications { get; set; }
+
+    // One row per worker: the open task count for the app-icon badge, updated in place, never deleted.
+    public DbSet<WorkerTaskBadgeCount> WorkerTaskBadgeCounts { get; set; }
 
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
@@ -490,9 +494,16 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<TaskNotification>().HasIndex(e => new { e.PropertyId, e.PlanDayKey });
         // The 30-day clean-up.
         modelBuilder.Entity<TaskNotification>().HasIndex(e => e.CreatedAtUtc);
+        // App-icon badge: one row per worker.
+        modelBuilder.Entity<WorkerTaskBadgeCount>()
+            .HasIndex(e => e.SdkSiteId)
+            .IsUnique()
+            .HasDatabaseName("UX_WorkerTaskBadgeCounts_SdkSiteId");
+
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
-        foreach (var property in modelBuilder.Entity<TaskNotification>().Metadata.GetProperties())
+        foreach (var property in modelBuilder.Entity<TaskNotification>().Metadata.GetProperties()
+                     .Concat(modelBuilder.Entity<WorkerTaskBadgeCount>().Metadata.GetProperties()))
         {
             if (property.ClrType == typeof(DateTime))
             {

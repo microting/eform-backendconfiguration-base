@@ -84,4 +84,9 @@ public class DeviceToken : PnBase
     // True when the installed app version handles task reminders; set by the app when it registers
     // its push token. False for existing rows and old app versions: they get no task reminders.
     public bool TaskReminders { get; set; }
+
+    // True when the install has opted in to an app-icon badge (the open task count) from the server.
+    // Database default false: existing rows, old app versions and older plugin/service builds that do
+    // not know the column all mean "no badge".
+    public bool AppBadge { get; set; }
 }

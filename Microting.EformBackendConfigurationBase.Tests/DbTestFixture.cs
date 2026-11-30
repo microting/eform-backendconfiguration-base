@@ -173,7 +173,8 @@ public abstract class DbTestFixture
             "ArchiveFolders",
             "ArchiveFolderVersions",
             "LederAssignments",
-            "LederAssignmentVersions"
+            "LederAssignmentVersions",
+            "WorkerTaskBadgeCounts"
         };
 
         var firstRunNotDone = true;
