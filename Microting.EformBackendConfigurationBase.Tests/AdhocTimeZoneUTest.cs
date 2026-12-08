@@ -24,12 +24,14 @@ SOFTWARE.
 
 namespace Microting.EformBackendConfigurationBase.Tests;
 
+using System.Threading.Tasks;
+using eFormApi.BasePn.Infrastructure.Database.Entities;
 using Infrastructure.Helpers;
 using NUnit.Framework;
 
-// The tenant zone for Adhoc deadlines (spec §8).
+// The tenant zone for Adhoc deadlines (spec §8): the pure fallback rules, and the plugin setting.
 [TestFixture]
-public class AdhocTimeZoneUTest
+public class AdhocTimeZoneUTest : DbTestFixture
 {
     [TestCase(null)]
     [TestCase("")]
@@ -47,4 +49,36 @@ public class AdhocTimeZoneUTest
     [Test]
     public void SettingName_IsTheSpecKey()
         => Assert.That(AdhocTimeZone.SettingName, Is.EqualTo("BackendConfigurationSettings:AdhocTimeZone"));
+
+    [Test]
+    public async Task ResolveAsync_NoSetting_IsCopenhagen()
+        => Assert.That((await AdhocTimeZone.ResolveAsync(DbContext)).Id, Is.EqualTo("Europe/Copenhagen"));
+
+    [Test]
+    public async Task ResolveAsync_Setting_IsThatZone()
+    {
+        await AddSetting("Europe/London");
+
+        Assert.That((await AdhocTimeZone.ResolveAsync(DbContext)).Id, Is.EqualTo("Europe/London"));
+    }
+
+    [Test]
+    public async Task ResolveAsync_UnknownSetting_FallsBackToCopenhagen()
+    {
+        await AddSetting("Not/AZone");
+
+        Assert.That((await AdhocTimeZone.ResolveAsync(DbContext)).Id, Is.EqualTo("Europe/Copenhagen"));
+    }
+
+    private async Task AddSetting(string value)
+    {
+        DbContext.PluginConfigurationValues.Add(new PluginConfigurationValue
+        {
+            Name = AdhocTimeZone.SettingName,
+            Value = value,
+            CreatedByUserId = 1,
+            UpdatedByUserId = 1,
+        });
+        await DbContext.SaveChangesAsync();
+    }
 }
