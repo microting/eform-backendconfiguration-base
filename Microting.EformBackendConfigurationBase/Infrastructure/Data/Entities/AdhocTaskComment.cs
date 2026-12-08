@@ -24,7 +24,9 @@ SOFTWARE.
 
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Enum;
 
 public class AdhocTaskComment : PnBase
 {
@@ -36,4 +38,15 @@ public class AdhocTaskComment : PnBase
     public int AuthorWorkerId { get; set; }
 
     public string Text { get; set; }
+
+    // Adhoc M6: who wrote it (a worker, or a web user without a site) and the idempotency key.
+    public AdhocActorKind AuthorKind { get; set; }
+
+    public int? AuthorUserId { get; set; }
+
+    [StringLength(250)]
+    public string AuthorName { get; set; }
+
+    [StringLength(64)]
+    public string ClientRequestId { get; set; }
 }

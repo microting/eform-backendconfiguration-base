@@ -25,6 +25,7 @@ SOFTWARE.
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System;
+using Enum;
 
 public class AdhocTaskEntityVersion : PnBase
 {
@@ -71,4 +72,34 @@ public class AdhocTaskEntityVersion : PnBase
     public DateTime? LastVisibleReminderSentAt { get; set; }
 
     public DateTime? LastDeadlineReminderSentAt { get; set; }
+
+    public AdhocTaskStatus Status { get; set; } = AdhocTaskStatus.New;
+
+    public int? FolderId { get; set; }
+
+    public AdhocTaskSource Source { get; set; }
+
+    public string SourceRef { get; set; }
+
+    public AdhocActorKind CreatedByKind { get; set; }
+
+    public int? CreatedByEformUserId { get; set; }
+
+    public string CreatedByName { get; set; }
+
+    public DateOnly? DeadlineDate { get; set; }
+
+    public int? DeadlineTimeMinutes { get; set; }
+
+    public int EditVersion { get; set; }
+
+    public string ClientRequestId { get; set; }
+
+    public AdhocActorKind CompletedByKind { get; set; }
+
+    public int? CompletedByUserId { get; set; }
+
+    public string CompletedByName { get; set; }
+
+    public DateTime? PurgeAfter { get; set; }
 }

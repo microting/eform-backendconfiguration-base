@@ -174,7 +174,19 @@ public abstract class DbTestFixture
             "ArchiveFolderVersions",
             "LederAssignments",
             "LederAssignmentVersions",
-            "WorkerTaskBadgeCounts"
+            "WorkerTaskBadgeCounts",
+            "AdhocFolders",
+            "AdhocFolderVersions",
+            "AdhocTaskGroupAssignments",
+            "AdhocTaskGroupAssignmentVersions",
+            "AdhocTaskEvents",
+            "AdhocTaskSeen",
+            "AdhocRules",
+            "AdhocRuleVersions",
+            "AdhocRuleGroups",
+            "AdhocRuleGroupVersions",
+            "AdhocNotifications",
+            "PluginConfigurationValues"
         };
 
         var firstRunNotDone = true;

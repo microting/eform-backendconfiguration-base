@@ -24,6 +24,8 @@ SOFTWARE.
 
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
+using Enum;
+
 public class AdhocTaskCommentVersion : PnBase
 {
     public int AdhocTaskCommentId { get; set; }
@@ -33,4 +35,12 @@ public class AdhocTaskCommentVersion : PnBase
     public int AuthorWorkerId { get; set; }
 
     public string Text { get; set; }
+
+    public AdhocActorKind AuthorKind { get; set; }
+
+    public int? AuthorUserId { get; set; }
+
+    public string AuthorName { get; set; }
+
+    public string ClientRequestId { get; set; }
 }
