@@ -290,26 +290,30 @@ UPDATE `{table}` SET `Status` = CASE WHEN `Archived` = 1 THEN 5 ELSE 4 END
 WHERE `Status` = 2 AND (`Archived` = 1 OR `Completed` = 1);");
         }
 
-        // 4. Indexes on the existing tables. Unique indexes allow many NULLs, so old clients that send
-        //    no client_request_id still insert.
-        migrationBuilder.Sql(
-            "CREATE INDEX IF NOT EXISTS `IX_AdhocTasks_UpdatedAt` ON `AdhocTasks` (`UpdatedAt`);");
-        migrationBuilder.Sql(
-            "CREATE INDEX IF NOT EXISTS `IX_AdhocTasks_Status_PropertyId` ON `AdhocTasks` (`Status`, `PropertyId`);");
-        migrationBuilder.Sql(
-            "CREATE INDEX IF NOT EXISTS `IX_AdhocTasks_FolderId` ON `AdhocTasks` (`FolderId`);");
-        migrationBuilder.Sql(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `IX_AdhocTasks_CreatedByWorkerId_ClientRequestId` " +
-            "ON `AdhocTasks` (`CreatedByWorkerId`, `ClientRequestId`);");
+        // 4. Indexes on the existing tables. The four AdhocTasks indexes are built in one ALTER, so the
+        //    table is read once. Unique indexes allow many NULLs, so old clients that send no
+        //    client_request_id still insert.
+        migrationBuilder.Sql(@"
+ALTER TABLE `AdhocTasks`
+    ADD INDEX IF NOT EXISTS `IX_AdhocTasks_UpdatedAt` (`UpdatedAt`),
+    ADD INDEX IF NOT EXISTS `IX_AdhocTasks_Status_PropertyId` (`Status`, `PropertyId`),
+    ADD INDEX IF NOT EXISTS `IX_AdhocTasks_FolderId` (`FolderId`),
+    ADD UNIQUE INDEX IF NOT EXISTS `IX_AdhocTasks_CreatedByWorkerId_ClientRequestId` (`CreatedByWorkerId`, `ClientRequestId`);");
         migrationBuilder.Sql(
             "CREATE UNIQUE INDEX IF NOT EXISTS `IX_AdhocTaskComments_AdhocTaskId_AuthorWorkerId_ClientRequestId` " +
             "ON `AdhocTaskComments` (`AdhocTaskId`, `AuthorWorkerId`, `ClientRequestId`);");
 
-        // 5. FK last, after its index. No cascade: folders are soft-deleted.
+        // 5. FK last, after its index. No cascade: folders are soft-deleted. With foreign_key_checks on,
+        //    InnoDB adds an FK by copying the table; off, it is INPLACE. Nothing is skipped: every
+        //    FolderId is NULL here (the column is new, and no code writes it yet). One Sql() call, so
+        //    the SETs run on the same session as the ALTER. On this path MariaDB 10.8 stores the rule as
+        //    NO ACTION instead of RESTRICT; InnoDB enforces both the same way (the delete is refused).
         migrationBuilder.Sql(@"
+SET SESSION foreign_key_checks = 0;
 ALTER TABLE `AdhocTasks`
     ADD CONSTRAINT `FK_AdhocTasks_AdhocFolders_FolderId`
-    FOREIGN KEY IF NOT EXISTS (`FolderId`) REFERENCES `AdhocFolders` (`Id`) ON DELETE RESTRICT;");
+    FOREIGN KEY IF NOT EXISTS (`FolderId`) REFERENCES `AdhocFolders` (`Id`) ON DELETE RESTRICT;
+SET SESSION foreign_key_checks = 1;");
     }
 
     /// <inheritdoc />

@@ -37,10 +37,11 @@ public class AdhocTimeZoneUTest : DbTestFixture
     [TestCase("")]
     [TestCase("Not/AZone")]
     public void Resolve_NullEmptyOrUnknown_IsCopenhagen(string id)
-    {
-        Assert.That(AdhocTimeZone.Default, Is.EqualTo("Europe/Copenhagen"));
-        Assert.That(AdhocTimeZone.Resolve(id).Id, Is.EqualTo("Europe/Copenhagen"));
-    }
+        => Assert.That(AdhocTimeZone.Resolve(id).Id, Is.EqualTo("Europe/Copenhagen"));
+
+    [Test]
+    public void Default_IsCopenhagen()
+        => Assert.That(AdhocTimeZone.Default, Is.EqualTo("Europe/Copenhagen"));
 
     [Test]
     public void Resolve_KnownZone_IsThatZone()

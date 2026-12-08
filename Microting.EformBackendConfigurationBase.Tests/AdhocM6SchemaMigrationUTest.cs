@@ -118,7 +118,9 @@ public class AdhocM6SchemaMigrationUTest : MigrationTestBase
         "AdhocRuleGroups|FK_AdhocRuleGroups_AdhocRules_AdhocRuleId|AdhocRules|CASCADE",
         "AdhocTaskEvents|FK_AdhocTaskEvents_AdhocTasks_AdhocTaskId|AdhocTasks|CASCADE",
         "AdhocTaskGroupAssignments|FK_AdhocTaskGroupAssignments_AdhocTasks_AdhocTaskId|AdhocTasks|CASCADE",
-        "AdhocTasks|FK_AdhocTasks_AdhocFolders_FolderId|AdhocFolders|RESTRICT",
+        // Added with foreign_key_checks = 0 (INPLACE, see the migration): MariaDB 10.8 then records ON DELETE
+        // RESTRICT as NO ACTION, which InnoDB enforces identically (checked immediately, delete refused).
+        "AdhocTasks|FK_AdhocTasks_AdhocFolders_FolderId|AdhocFolders|NO ACTION",
         "AdhocTaskSeen|FK_AdhocTaskSeen_AdhocTasks_AdhocTaskId|AdhocTasks|CASCADE"
     };
 

@@ -34,9 +34,6 @@ using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using NUnit.Framework;
 
-// The raw SQL below concatenates only ids.
-#pragma warning disable EF1002, EF1003
-
 // CRUD, Version rows and UTC read-back for the AddAdhocM6Schema columns and tables (spec §4.6).
 [TestFixture]
 public class AdhocM6EntitiesUTest : DbTestFixture
@@ -67,6 +64,29 @@ public class AdhocM6EntitiesUTest : DbTestFixture
         return task;
     }
 
+    private async Task<AdhocFolder> CreateFolder(string name, int? parentId = null, int sortOrder = 0)
+    {
+        var folder = new AdhocFolder
+            { Name = name, ParentId = parentId, SortOrder = sortOrder, CreatedByUserId = 1, UpdatedByUserId = 1 };
+        await folder.Create(DbContext);
+        return folder;
+    }
+
+    private async Task<AdhocTaskGroupAssignment> CreateAssignment(int taskId, int workerTagId)
+    {
+        var assignment = new AdhocTaskGroupAssignment
+            { AdhocTaskId = taskId, WorkerTagId = workerTagId, CreatedByUserId = 1, UpdatedByUserId = 1 };
+        await assignment.Create(DbContext);
+        return assignment;
+    }
+
+    private async Task<AdhocRuleGroup> CreateRuleGroup(int ruleId, int workerTagId)
+    {
+        var group = new AdhocRuleGroup { AdhocRuleId = ruleId, WorkerTagId = workerTagId, CreatedByUserId = 1, UpdatedByUserId = 1 };
+        await group.Create(DbContext);
+        return group;
+    }
+
     #region AdhocTaskEntity
 
     // Pins D1: the enums live outside Infrastructure.Data.Entities, so PnBase copies them to the Version row.
@@ -94,31 +114,34 @@ public class AdhocM6EntitiesUTest : DbTestFixture
         var row = DbContext.AdhocTasks.AsNoTracking().Single();
         var version = DbContext.AdhocTaskVersions.AsNoTracking().Single();
 
+        var expected = new object[]
+        {
+            AdhocTaskStatus.ToDistribute, AdhocTaskSource.Web, "ref-1", AdhocActorKind.User, 5, "Jane Doe",
+            new DateOnly(2026, 12, 24), 600, 3, "req-1", AdhocActorKind.Worker, 6, "John Doe"
+        };
         Assert.Multiple(() =>
         {
-            foreach (var (name, saved) in new (string, object)[] { ("task", row), ("version", version) })
-            {
-                dynamic r = saved;
-                Assert.That((AdhocTaskStatus)r.Status, Is.EqualTo(AdhocTaskStatus.ToDistribute), name);
-                Assert.That((AdhocTaskSource)r.Source, Is.EqualTo(AdhocTaskSource.Web), name);
-                Assert.That((string)r.SourceRef, Is.EqualTo("ref-1"), name);
-                Assert.That((AdhocActorKind)r.CreatedByKind, Is.EqualTo(AdhocActorKind.User), name);
-                Assert.That((int?)r.CreatedByEformUserId, Is.EqualTo(5), name);
-                Assert.That((string)r.CreatedByName, Is.EqualTo("Jane Doe"), name);
-                Assert.That((DateOnly?)r.DeadlineDate, Is.EqualTo(new DateOnly(2026, 12, 24)), name);
-                Assert.That((int?)r.DeadlineTimeMinutes, Is.EqualTo(600), name);
-                Assert.That((int)r.EditVersion, Is.EqualTo(3), name);
-                Assert.That((string)r.ClientRequestId, Is.EqualTo("req-1"), name);
-                Assert.That((AdhocActorKind)r.CompletedByKind, Is.EqualTo(AdhocActorKind.Worker), name);
-                Assert.That((int?)r.CompletedByUserId, Is.EqualTo(6), name);
-                Assert.That((string)r.CompletedByName, Is.EqualTo("John Doe"), name);
-                Assert.That((DateTime?)r.PurgeAfter, Is.EqualTo(new DateTime(2027, 1, 7)), name);
-            }
-
+            Assert.That(NewColumns(row), Is.EqualTo(expected), "task");
+            Assert.That(NewColumns(version), Is.EqualTo(expected), "version");
+            Assert.That(row.PurgeAfter, Is.EqualTo(new DateTime(2027, 1, 7, 0, 0, 0, DateTimeKind.Utc)));
+            Assert.That(row.PurgeAfter!.Value.Kind, Is.EqualTo(DateTimeKind.Utc), "PurgeAfter reads back as UTC");
+            Assert.That(version.PurgeAfter, Is.EqualTo(new DateTime(2027, 1, 7, 0, 0, 0, DateTimeKind.Utc)));
             Assert.That(version.AdhocTaskEntityId, Is.EqualTo(task.Id));
             Assert.That(version.FolderId, Is.Null);
         });
     }
+
+    private static object[] NewColumns(AdhocTaskEntity t) =>
+    [
+        t.Status, t.Source, t.SourceRef, t.CreatedByKind, t.CreatedByEformUserId, t.CreatedByName, t.DeadlineDate,
+        t.DeadlineTimeMinutes, t.EditVersion, t.ClientRequestId, t.CompletedByKind, t.CompletedByUserId, t.CompletedByName
+    ];
+
+    private static object[] NewColumns(AdhocTaskEntityVersion v) =>
+    [
+        v.Status, v.Source, v.SourceRef, v.CreatedByKind, v.CreatedByEformUserId, v.CreatedByName, v.DeadlineDate,
+        v.DeadlineTimeMinutes, v.EditVersion, v.ClientRequestId, v.CompletedByKind, v.CompletedByUserId, v.CompletedByName
+    ];
 
     [Test]
     public async Task AdhocTask_NewWithoutStatus_DefaultsToNew()
@@ -152,8 +175,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     [Test]
     public async Task AdhocTask_FolderId_ReferencesAFolder()
     {
-        var folder = new AdhocFolder { Name = "Stalde", CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await folder.Create(DbContext);
+        var folder = await CreateFolder("Stalde");
 
         var task = await CreateAdhocTask(t => t.FolderId = folder.Id);
 
@@ -225,10 +247,8 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     [Test]
     public async Task AdhocFolder_Create_DoesSave()
     {
-        var parent = new AdhocFolder { Name = "Stalde", SortOrder = 1, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await parent.Create(DbContext);
-        var child = new AdhocFolder { Name = "Stald 1", ParentId = parent.Id, SortOrder = 2, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await child.Create(DbContext);
+        var parent = await CreateFolder("Stalde", sortOrder: 1);
+        var child = await CreateFolder("Stald 1", parent.Id, 2);
 
         var list = DbContext.AdhocFolders.AsNoTracking().Include(x => x.Children).OrderBy(x => x.Id).ToList();
         var versions = DbContext.AdhocFolderVersions.AsNoTracking().OrderBy(x => x.Id).ToList();
@@ -250,8 +270,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     [Test]
     public async Task AdhocFolder_Update_DoesUpdate()
     {
-        var folder = new AdhocFolder { Name = "Stalde", CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await folder.Create(DbContext);
+        var folder = await CreateFolder("Stalde");
 
         folder.Name = "Marker";
         folder.SortOrder = 5;
@@ -269,8 +288,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     [Test]
     public async Task AdhocFolder_Delete_SoftDeletes()
     {
-        var folder = new AdhocFolder { Name = "Stalde", CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await folder.Create(DbContext);
+        var folder = await CreateFolder("Stalde");
 
         await folder.Delete(DbContext);
 
@@ -286,12 +304,21 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     [Test]
     public async Task AdhocFolder_DeleteParentRow_WithChild_IsRestricted()
     {
-        var parent = new AdhocFolder { Name = "Stalde", CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await parent.Create(DbContext);
-        var child = new AdhocFolder { Name = "Stald 1", ParentId = parent.Id, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await child.Create(DbContext);
+        var parent = await CreateFolder("Stalde");
+        await CreateFolder("Stald 1", parent.Id);
 
-        Assert.That(() => DbContext.Database.ExecuteSqlRaw("DELETE FROM `AdhocFolders` WHERE `Id` = " + parent.Id),
+        Assert.That(() => DbContext.Database.ExecuteSql($"DELETE FROM `AdhocFolders` WHERE `Id` = {parent.Id}"),
+            Throws.InstanceOf<MySqlException>().With.Message.Contains("foreign key constraint fails"));
+    }
+
+    // The FK is stored as NO ACTION (added INPLACE, see the migration); pin that it still refuses the delete.
+    [Test]
+    public async Task AdhocFolder_DeleteRow_UsedByATask_IsRestricted()
+    {
+        var folder = await CreateFolder("Stalde");
+        await CreateAdhocTask(t => t.FolderId = folder.Id);
+
+        Assert.That(() => DbContext.Database.ExecuteSql($"DELETE FROM `AdhocFolders` WHERE `Id` = {folder.Id}"),
             Throws.InstanceOf<MySqlException>().With.Message.Contains("foreign key constraint fails"));
     }
 
@@ -303,10 +330,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocTaskGroupAssignment_Create_DoesSave()
     {
         var task = await CreateAdhocTask();
-        var assignment = new AdhocTaskGroupAssignment
-            { AdhocTaskId = task.Id, WorkerTagId = 11, CreatedByUserId = 1, UpdatedByUserId = 1 };
-
-        await assignment.Create(DbContext);
+        var assignment = await CreateAssignment(task.Id, 11);
 
         var row = DbContext.AdhocTaskGroupAssignments.AsNoTracking().Single();
         var version = DbContext.AdhocTaskGroupAssignmentVersions.AsNoTracking().Single();
@@ -324,9 +348,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocTaskGroupAssignment_Update_DoesUpdate()
     {
         var task = await CreateAdhocTask();
-        var assignment = new AdhocTaskGroupAssignment
-            { AdhocTaskId = task.Id, WorkerTagId = 11, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await assignment.Create(DbContext);
+        var assignment = await CreateAssignment(task.Id, 11);
 
         assignment.WorkerTagId = 12;
         await assignment.Update(DbContext);
@@ -340,9 +362,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocTaskGroupAssignment_Delete_SoftDeletes()
     {
         var task = await CreateAdhocTask();
-        var assignment = new AdhocTaskGroupAssignment
-            { AdhocTaskId = task.Id, WorkerTagId = 11, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await assignment.Create(DbContext);
+        var assignment = await CreateAssignment(task.Id, 11);
 
         await assignment.Delete(DbContext);
 
@@ -416,9 +436,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocRuleGroup_Create_DoesSave()
     {
         var rule = await CreateRule();
-        var group = new AdhocRuleGroup { AdhocRuleId = rule.Id, WorkerTagId = 21, CreatedByUserId = 1, UpdatedByUserId = 1 };
-
-        await group.Create(DbContext);
+        var group = await CreateRuleGroup(rule.Id, 21);
 
         var row = DbContext.AdhocRuleGroups.AsNoTracking().Include(x => x.AdhocRule).Single();
         var version = DbContext.AdhocRuleGroupVersions.AsNoTracking().Single();
@@ -436,8 +454,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocRuleGroup_Update_DoesUpdate()
     {
         var rule = await CreateRule();
-        var group = new AdhocRuleGroup { AdhocRuleId = rule.Id, WorkerTagId = 21, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await group.Create(DbContext);
+        var group = await CreateRuleGroup(rule.Id, 21);
 
         group.WorkerTagId = 22;
         await group.Update(DbContext);
@@ -451,8 +468,7 @@ public class AdhocM6EntitiesUTest : DbTestFixture
     public async Task AdhocRuleGroup_Delete_SoftDeletes()
     {
         var rule = await CreateRule();
-        var group = new AdhocRuleGroup { AdhocRuleId = rule.Id, WorkerTagId = 21, CreatedByUserId = 1, UpdatedByUserId = 1 };
-        await group.Create(DbContext);
+        var group = await CreateRuleGroup(rule.Id, 21);
 
         await group.Delete(DbContext);
 

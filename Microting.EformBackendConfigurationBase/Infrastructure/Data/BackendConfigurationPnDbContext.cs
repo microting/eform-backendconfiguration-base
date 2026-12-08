@@ -522,6 +522,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => e.FolderId);
         // Idempotent create. Unique indexes allow many NULLs, so old clients without a key still insert.
         modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => new { e.CreatedByWorkerId, e.ClientRequestId }).IsUnique();
+        // An instant (spec §8: all instants are UTC); the other AdhocTasks times keep their legacy reading.
+        modelBuilder.Entity<AdhocTaskEntity>().Property(e => e.PurgeAfter).HasConversion(NullableUtcConverter);
         modelBuilder.Entity<AdhocTaskEntity>().HasOne(x => x.Folder)
             .WithMany()
             .HasForeignKey(x => x.FolderId)
