@@ -195,6 +195,20 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<AdhocTaskTag> AdhocTaskTags { get; set; }
     public DbSet<AdhocTaskTagVersion> AdhocTaskTagVersions { get; set; }
 
+    // Adhoc M6 (AddAdhocM6Schema). Events, seen and notifications are append-only/outbox tables
+    // without Version tables.
+    public DbSet<AdhocFolder> AdhocFolders { get; set; }
+    public DbSet<AdhocFolderVersion> AdhocFolderVersions { get; set; }
+    public DbSet<AdhocTaskGroupAssignment> AdhocTaskGroupAssignments { get; set; }
+    public DbSet<AdhocTaskGroupAssignmentVersion> AdhocTaskGroupAssignmentVersions { get; set; }
+    public DbSet<AdhocTaskEvent> AdhocTaskEvents { get; set; }
+    public DbSet<AdhocTaskSeen> AdhocTaskSeen { get; set; }
+    public DbSet<AdhocRule> AdhocRules { get; set; }
+    public DbSet<AdhocRuleVersion> AdhocRuleVersions { get; set; }
+    public DbSet<AdhocRuleGroup> AdhocRuleGroups { get; set; }
+    public DbSet<AdhocRuleGroupVersion> AdhocRuleGroupVersions { get; set; }
+    public DbSet<AdhocNotification> AdhocNotifications { get; set; }
+
     public DbSet<DeviceToken> DeviceTokens { get; set; }
     public DbSet<DeviceTokenVersion> DeviceTokenVersions { get; set; }
     public DbSet<LederAssignment> LederAssignments { get; set; }
@@ -500,10 +514,52 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .IsUnique()
             .HasDatabaseName("UX_WorkerTaskBadgeCounts_SdkSiteId");
 
+        // Adhoc M6 (AddAdhocM6Schema, spec §4). Default index names; all fit MariaDB's 64 characters.
+        // Folders are soft-deleted, so their FKs are Restrict; the task children keep EF's cascade, as
+        // the older Adhoc children do.
+        modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => e.UpdatedAt);
+        modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => new { e.Status, e.PropertyId });
+        modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => e.FolderId);
+        // Idempotent create. Unique indexes allow many NULLs, so old clients without a key still insert.
+        modelBuilder.Entity<AdhocTaskEntity>().HasIndex(e => new { e.CreatedByWorkerId, e.ClientRequestId }).IsUnique();
+        modelBuilder.Entity<AdhocTaskEntity>().HasOne(x => x.Folder)
+            .WithMany()
+            .HasForeignKey(x => x.FolderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Declared explicitly: the unique index below starts with AdhocTaskId, and EF would otherwise
+        // drop this FK index, which is not additive.
+        modelBuilder.Entity<AdhocTaskComment>().HasIndex(e => e.AdhocTaskId);
+        modelBuilder.Entity<AdhocTaskComment>()
+            .HasIndex(e => new { e.AdhocTaskId, e.AuthorWorkerId, e.ClientRequestId }).IsUnique();
+
+        modelBuilder.Entity<AdhocFolder>().HasOne(x => x.Parent)
+            .WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AdhocFolder>().HasIndex(e => new { e.ParentId, e.SortOrder });
+
+        modelBuilder.Entity<AdhocTaskGroupAssignment>().HasIndex(e => e.AdhocTaskId);
+        modelBuilder.Entity<AdhocTaskGroupAssignment>().HasIndex(e => e.WorkerTagId);
+
+        modelBuilder.Entity<AdhocTaskEvent>().HasIndex(e => new { e.AdhocTaskId, e.OccurredAt });
+        modelBuilder.Entity<AdhocTaskEvent>().HasIndex(e => new { e.AdhocTaskId, e.ClientRequestId }).IsUnique();
+
+        modelBuilder.Entity<AdhocTaskSeen>().HasIndex(e => new { e.AdhocTaskId, e.SiteId }).IsUnique();
+
+        modelBuilder.Entity<AdhocRule>().HasIndex(e => e.Key).IsUnique();
+        modelBuilder.Entity<AdhocRuleGroup>().HasIndex(e => new { e.AdhocRuleId, e.WorkerTagId }).IsUnique();
+
+        modelBuilder.Entity<AdhocNotification>().HasIndex(e => e.DedupeKey).IsUnique();
+        modelBuilder.Entity<AdhocNotification>().HasIndex(e => new { e.Status, e.NextAttemptAt });
+
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
         foreach (var property in modelBuilder.Entity<TaskNotification>().Metadata.GetProperties()
-                     .Concat(modelBuilder.Entity<WorkerTaskBadgeCount>().Metadata.GetProperties()))
+                     .Concat(modelBuilder.Entity<WorkerTaskBadgeCount>().Metadata.GetProperties())
+                     .Concat(modelBuilder.Entity<AdhocTaskEvent>().Metadata.GetProperties())
+                     .Concat(modelBuilder.Entity<AdhocTaskSeen>().Metadata.GetProperties())
+                     .Concat(modelBuilder.Entity<AdhocNotification>().Metadata.GetProperties()))
         {
             if (property.ClrType == typeof(DateTime))
             {

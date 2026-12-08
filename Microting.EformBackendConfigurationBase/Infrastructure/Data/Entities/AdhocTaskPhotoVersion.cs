@@ -33,4 +33,8 @@ public class AdhocTaskPhotoVersion : PnBase
     public int UploadedDataId { get; set; }
 
     public string ContentType { get; set; }
+
+    public int? UploadedByWorkerId { get; set; }
+
+    public int? UploadedByUserId { get; set; }
 }
