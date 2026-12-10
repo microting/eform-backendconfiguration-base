@@ -74,6 +74,7 @@ public static class UserNotificationPreferenceDefaults
         AdhocNotificationCategory.Comment => prefs.CommentEnabled,
         AdhocNotificationCategory.Completed => prefs.CompletedEnabled,
         AdhocNotificationCategory.Overdue => prefs.OverdueEnabled,
+        // Unreachable: CategoryOf returns one of the four categories or throws.
         _ => true
     };
 }

@@ -1,7 +1,7 @@
 /*
 The MIT License (MIT)
 
-Copyright (c) 2007 - 2022 Microting A/S
+Copyright (c) 2007 - 2026 Microting A/S
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,6 +26,7 @@ namespace Microting.EformBackendConfigurationBase.Tests;
 
 using System;
 using System.Linq;
+using Infrastructure.Data.Entities;
 using Infrastructure.Enum;
 using Infrastructure.Helpers;
 using NUnit.Framework;
@@ -65,16 +66,10 @@ public class UserNotificationPreferenceDefaultsUTest
     public void CategoryOf_MapsEveryType(AdhocNotificationType type, AdhocNotificationCategory expected) =>
         Assert.That(UserNotificationPreferenceDefaults.CategoryOf(type), Is.EqualTo(expected));
 
-    /// <summary>A seventh notification type fails here until it is given a category and a case above.</summary>
+    /// <summary>A seventh notification type fails here until it gets a category and a case above.</summary>
     [Test]
-    public void CategoryOf_CoversEveryType()
-    {
+    public void NotificationTypes_AreTheSixAbove() =>
         Assert.That(Enum.GetValues<AdhocNotificationType>(), Has.Length.EqualTo(6));
-        foreach (var type in Enum.GetValues<AdhocNotificationType>())
-        {
-            Assert.DoesNotThrow(() => UserNotificationPreferenceDefaults.CategoryOf(type), type.ToString());
-        }
-    }
 
     [Test]
     public void Categories_EqualTheProtoNumbers()
@@ -83,33 +78,25 @@ public class UserNotificationPreferenceDefaultsUTest
     }
 
     [Test]
-    public void Allows_RespectsEachSwitch()
+    public void Allows_EveryTypeWithTheDefaults()
     {
-        foreach (var type in Enum.GetValues<AdhocNotificationType>())
-        {
-            Assert.That(UserNotificationPreferenceDefaults.Allows(UserNotificationPreferenceDefaults.ForSite(1, "adhoc"), type), Is.True, type.ToString());
-        }
-
         var prefs = UserNotificationPreferenceDefaults.ForSite(1, "adhoc");
-        prefs.NewTaskEnabled = false;
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Assigned), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Resent), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.SubmittedToLeaders), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Comment), Is.True);
+        Assert.That(Enum.GetValues<AdhocNotificationType>().Where(t => !UserNotificationPreferenceDefaults.Allows(prefs, t)),
+            Is.Empty);
+    }
 
-        prefs = UserNotificationPreferenceDefaults.ForSite(1, "adhoc");
-        prefs.CommentEnabled = false;
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Comment), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Assigned), Is.True);
+    // Each switch silences exactly the types of its category.
+    [TestCase(nameof(UserNotificationPreference.NewTaskEnabled),
+        new[] { AdhocNotificationType.Assigned, AdhocNotificationType.Resent, AdhocNotificationType.SubmittedToLeaders })]
+    [TestCase(nameof(UserNotificationPreference.CommentEnabled), new[] { AdhocNotificationType.Comment })]
+    [TestCase(nameof(UserNotificationPreference.CompletedEnabled), new[] { AdhocNotificationType.CompletedToCreator })]
+    [TestCase(nameof(UserNotificationPreference.OverdueEnabled), new[] { AdhocNotificationType.Overdue })]
+    public void Allows_RespectsEachSwitch(string switchName, AdhocNotificationType[] silenced)
+    {
+        var prefs = UserNotificationPreferenceDefaults.ForSite(1, "adhoc");
+        typeof(UserNotificationPreference).GetProperty(switchName).SetValue(prefs, false);
 
-        prefs = UserNotificationPreferenceDefaults.ForSite(1, "adhoc");
-        prefs.CompletedEnabled = false;
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.CompletedToCreator), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Overdue), Is.True);
-
-        prefs = UserNotificationPreferenceDefaults.ForSite(1, "adhoc");
-        prefs.OverdueEnabled = false;
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.Overdue), Is.False);
-        Assert.That(UserNotificationPreferenceDefaults.Allows(prefs, AdhocNotificationType.CompletedToCreator), Is.True);
+        Assert.That(Enum.GetValues<AdhocNotificationType>().Where(t => !UserNotificationPreferenceDefaults.Allows(prefs, t)),
+            Is.EquivalentTo(silenced));
     }
 }
