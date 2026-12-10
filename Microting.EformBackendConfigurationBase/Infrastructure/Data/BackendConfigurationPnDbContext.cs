@@ -265,6 +265,12 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     // One row per worker: the open task count for the app-icon badge, updated in place, never deleted.
     public DbSet<WorkerTaskBadgeCount> WorkerTaskBadgeCounts { get; set; }
 
+    // Push notification send log, hard-deleted after one year (see NotificationSendLog and
+    // NotificationSendLogRetention).
+    public DbSet<NotificationDispatch> NotificationDispatches { get; set; }
+    public DbSet<NotificationDispatchDeviceFailure> NotificationDispatchDeviceFailures { get; set; }
+    public DbSet<SilentPushDailyCount> SilentPushDailyCounts { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -511,6 +517,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<TaskNotification>().HasIndex(e => new { e.PropertyId, e.PlanDayKey });
         // The 30-day clean-up.
         modelBuilder.Entity<TaskNotification>().HasIndex(e => e.CreatedAtUtc);
+        // The notification log's list, which filters on SendAtUtc and State.
+        modelBuilder.Entity<TaskNotification>().HasIndex(e => new { e.SendAtUtc, e.State });
         // App-icon badge: one row per worker.
         modelBuilder.Entity<WorkerTaskBadgeCount>()
             .HasIndex(e => e.SdkSiteId)
@@ -575,13 +583,35 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         prefs.Property(e => e.GpsOnCompletion).HasDefaultValue(UserNotificationPreferenceDefaults.GpsOnCompletion).ValueGeneratedNever();
         prefs.Property(e => e.EmailMode).HasDefaultValue(UserNotificationPreferenceDefaults.EmailMode).ValueGeneratedNever();
 
+        // Push notification send log (AddNotificationSendLog). Log rows only: the device failures
+        // cascade with their dispatch. The FK is named explicitly: EF's generated name exceeds
+        // MariaDB's 64 characters. TaskNotificationId and DeviceTokenId deliberately have no FK.
+        var dispatches = modelBuilder.Entity<NotificationDispatch>();
+        dispatches.HasIndex(e => e.DispatchedAtUtc);
+        dispatches.HasIndex(e => new { e.SdkSiteId, e.DispatchedAtUtc });
+        dispatches.HasIndex(e => new { e.Kind, e.DispatchedAtUtc });
+        dispatches.HasIndex(e => e.TaskNotificationId);
+        dispatches.HasMany(e => e.DeviceFailures)
+            .WithOne()
+            .HasForeignKey(e => e.NotificationDispatchId)
+            .HasConstraintName("FK_NotificationDispatchDeviceFailures_DispatchId")
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<NotificationDispatchDeviceFailure>().HasIndex(e => e.DeviceTokenId);
+        // One row per UTC day, site, kind and app; also serves the one-year clean-up.
+        modelBuilder.Entity<SilentPushDailyCount>()
+            .HasIndex(e => new { e.DayUtc, e.SdkSiteId, e.Kind, e.AppId })
+            .IsUnique()
+            .HasDatabaseName("UX_SilentPushDailyCounts_Day_Site_Kind_App");
+
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
         foreach (var property in modelBuilder.Entity<TaskNotification>().Metadata.GetProperties()
                      .Concat(modelBuilder.Entity<WorkerTaskBadgeCount>().Metadata.GetProperties())
                      .Concat(modelBuilder.Entity<AdhocTaskEvent>().Metadata.GetProperties())
                      .Concat(modelBuilder.Entity<AdhocTaskSeen>().Metadata.GetProperties())
-                     .Concat(modelBuilder.Entity<AdhocNotification>().Metadata.GetProperties()))
+                     .Concat(modelBuilder.Entity<AdhocNotification>().Metadata.GetProperties())
+                     .Concat(modelBuilder.Entity<NotificationDispatch>().Metadata.GetProperties())
+                     .Concat(modelBuilder.Entity<SilentPushDailyCount>().Metadata.GetProperties()))
         {
             if (property.ClrType == typeof(DateTime))
             {
