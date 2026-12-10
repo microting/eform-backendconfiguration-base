@@ -8408,6 +8408,161 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.ToTable("UploadedDataVersions");
                 });
 
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.UserNotificationPreference", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<bool>("CommentEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CompletedEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EformUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EmailMode")
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
+
+                    b.Property<bool>("GpsOnCompletion")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("NewTaskEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("OverdueEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("QuietEndMinutes")
+                        .HasColumnType("int")
+                        .HasDefaultValue(420);
+
+                    b.Property<bool>("QuietHoursEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("QuietStartMinutes")
+                        .HasColumnType("int")
+                        .HasDefaultValue(1260);
+
+                    b.Property<int?>("SdkSiteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkflowState")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EformUserId")
+                        .IsUnique();
+
+                    b.HasIndex("SdkSiteId", "AppId")
+                        .IsUnique();
+
+                    b.ToTable("UserNotificationPreferences");
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.UserNotificationPreferenceVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppId")
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("CommentEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("CompletedEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EformUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EmailMode")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("GpsOnCompletion")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("NewTaskEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("OverdueEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("QuietEndMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("QuietHoursEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("QuietStartMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SdkSiteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserNotificationPreferenceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkflowState")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserNotificationPreferenceVersions");
+                });
+
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.WorkerTaskBadgeCount", b =>
                 {
                     b.Property<int>("Id")

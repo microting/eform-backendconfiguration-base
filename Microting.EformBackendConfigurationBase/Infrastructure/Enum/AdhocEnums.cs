@@ -142,6 +142,36 @@ public enum AdhocNotificationChannel
 }
 
 /// <summary>
+/// A notification category a person can switch off (UserNotificationPreferences). The numbers equal the
+/// settings.proto NotificationCategory values: never renumber or reuse a value.
+/// </summary>
+public enum AdhocNotificationCategory
+{
+    /// <summary>Assigned, sent again, and submitted to leaders (proto TASK_ASSIGNED, "Ny opgave").</summary>
+    NewTask = 1,
+
+    /// <summary>A comment on a task (proto TASK_COMMENTED).</summary>
+    Comment = 2,
+
+    /// <summary>Completed, to the creator (proto TASK_COMPLETED).</summary>
+    Completed = 3,
+
+    /// <summary>The one push when a deadline has passed (proto TASK_OVERDUE).</summary>
+    Overdue = 4
+}
+
+/// <summary>
+/// How a web user without the Adhoc app hears about tasks submitted to distribution. The numbers are
+/// persisted: never renumber or reuse a value.
+/// </summary>
+public enum AdhocEmailMode
+{
+    None = 0,
+    PerEvent = 1,
+    DailySummary = 2
+}
+
+/// <summary>
 /// The deadline chip of a task (see AdhocDeadline.State); the plugin sends it lower-cased as the REST
 /// deadlineState. Not stored today, but the numbers are fixed anyway: never renumber or reuse a value.
 /// </summary>
