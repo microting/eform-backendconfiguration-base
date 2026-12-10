@@ -32,6 +32,7 @@ using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Extensions.Seed;
+using Helpers;
 
 public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
 {
@@ -208,6 +209,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<AdhocRuleGroup> AdhocRuleGroups { get; set; }
     public DbSet<AdhocRuleGroupVersion> AdhocRuleGroupVersions { get; set; }
     public DbSet<AdhocNotification> AdhocNotifications { get; set; }
+    public DbSet<UserNotificationPreference> UserNotificationPreferences { get; set; }
+    public DbSet<UserNotificationPreferenceVersion> UserNotificationPreferenceVersions { get; set; }
 
     public DbSet<DeviceToken> DeviceTokens { get; set; }
     public DbSet<DeviceTokenVersion> DeviceTokenVersions { get; set; }
@@ -554,6 +557,23 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
 
         modelBuilder.Entity<AdhocNotification>().HasIndex(e => e.DedupeKey).IsUnique();
         modelBuilder.Entity<AdhocNotification>().HasIndex(e => new { e.Status, e.NextAttemptAt });
+
+        // One row per (worker site, app) and one per web user; unfiltered, so removed rows count (upsert, as
+        // DeviceToken). The column defaults are UserNotificationPreferenceDefaults, so a row inserted without
+        // them reads back as the defaults. ValueGeneratedNever: EF always writes the CLR value (a false is not
+        // swapped for a database default of true).
+        var prefs = modelBuilder.Entity<UserNotificationPreference>();
+        prefs.HasIndex(e => new { e.SdkSiteId, e.AppId }).IsUnique();
+        prefs.HasIndex(e => e.EformUserId).IsUnique();
+        prefs.Property(e => e.QuietHoursEnabled).HasDefaultValue(UserNotificationPreferenceDefaults.QuietHoursEnabled).ValueGeneratedNever();
+        prefs.Property(e => e.QuietStartMinutes).HasDefaultValue(UserNotificationPreferenceDefaults.QuietStartMinutes).ValueGeneratedNever();
+        prefs.Property(e => e.QuietEndMinutes).HasDefaultValue(UserNotificationPreferenceDefaults.QuietEndMinutes).ValueGeneratedNever();
+        prefs.Property(e => e.NewTaskEnabled).HasDefaultValue(UserNotificationPreferenceDefaults.NewTaskEnabled).ValueGeneratedNever();
+        prefs.Property(e => e.CommentEnabled).HasDefaultValue(UserNotificationPreferenceDefaults.CommentEnabled).ValueGeneratedNever();
+        prefs.Property(e => e.CompletedEnabled).HasDefaultValue(UserNotificationPreferenceDefaults.CompletedEnabled).ValueGeneratedNever();
+        prefs.Property(e => e.OverdueEnabled).HasDefaultValue(UserNotificationPreferenceDefaults.OverdueEnabled).ValueGeneratedNever();
+        prefs.Property(e => e.GpsOnCompletion).HasDefaultValue(UserNotificationPreferenceDefaults.GpsOnCompletion).ValueGeneratedNever();
+        prefs.Property(e => e.EmailMode).HasDefaultValue(UserNotificationPreferenceDefaults.EmailMode).ValueGeneratedNever();
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.

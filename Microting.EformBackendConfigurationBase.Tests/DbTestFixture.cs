@@ -186,6 +186,8 @@ public abstract class DbTestFixture
             "AdhocRuleGroups",
             "AdhocRuleGroupVersions",
             "AdhocNotifications",
+            "UserNotificationPreferences",
+            "UserNotificationPreferenceVersions",
             "PluginConfigurationValues"
         };
 
