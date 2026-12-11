@@ -5512,6 +5512,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int?>("AreaRulePlanningId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Body")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
                     b.Property<int>("DeviceCount")
                         .HasColumnType("int");
 
@@ -5547,11 +5551,21 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<byte>("Sender")
                         .HasColumnType("tinyint unsigned");
 
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("int");
+
+                    b.Property<byte?>("SubjectType")
+                        .HasColumnType("tinyint unsigned");
+
                     b.Property<int>("SuccessCount")
                         .HasColumnType("int");
 
                     b.Property<long?>("TaskNotificationId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
 

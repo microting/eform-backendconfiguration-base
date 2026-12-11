@@ -32,8 +32,9 @@ using Enum;
 
 /// <summary>
 /// What one send is about: the message kind, the sending process, the app (Firebase project) and the
-/// worker site whose devices are targeted, plus optional task snapshot fields. Never a title, body or
-/// token.
+/// worker site whose devices are targeted, plus optional task snapshot fields. Never a token. The
+/// pushed text and the entity the push is about go on the builder
+/// (<see cref="NotificationDispatchBuilder.WithText"/>, <see cref="NotificationDispatchBuilder.WithSubject"/>).
 /// </summary>
 public sealed record NotificationDispatchSubject(
     NotificationDispatchKind Kind,
@@ -68,6 +69,12 @@ public sealed class NotificationDispatchBuilder
 
     /// <summary>The AppId stored when a sender gives none.</summary>
     internal const string UnknownAppId = "unknown";
+
+    /// <summary>Length of NotificationDispatches.Title.</summary>
+    public const int MaxTitleLength = 255;
+
+    /// <summary>Length of NotificationDispatches.Body.</summary>
+    public const int MaxBodyLength = 500;
 
     /// <summary>The code of a device row created by <see cref="Pruned"/> without an earlier failure.</summary>
     internal const string PrunedErrorCode = "pruned";
@@ -108,6 +115,38 @@ public sealed class NotificationDispatchBuilder
 
     /// <summary>The device rows collected so far (failures and prunes only).</summary>
     public IReadOnlyList<NotificationDispatchDeviceFailure> DeviceFailures => _failures;
+
+    /// <summary>The pushed title, trimmed and cut to <see cref="MaxTitleLength"/>; null when not given.</summary>
+    public string Title { get; private set; }
+
+    /// <summary>The pushed body, trimmed and cut to <see cref="MaxBodyLength"/>; null when not given.</summary>
+    public string Body { get; private set; }
+
+    /// <summary>What <see cref="SubjectId"/> points at; null until <see cref="WithSubject"/>.</summary>
+    public NotificationDispatchSubjectType? SubjectType { get; private set; }
+
+    /// <summary>The id of the entity the push is about; null until <see cref="WithSubject"/>.</summary>
+    public int? SubjectId { get; private set; }
+
+    /// <summary>
+    /// The visible title and body the devices were sent, as the worker saw them. Each is trimmed, cut
+    /// to its column length (never inside a surrogate pair) and stored as null when blank. A later call
+    /// replaces both. Never throws.
+    /// </summary>
+    public NotificationDispatchBuilder WithText(string title, string body)
+    {
+        Title = SnapshotText(title, MaxTitleLength);
+        Body = SnapshotText(body, MaxBodyLength);
+        return this;
+    }
+
+    /// <summary>The entity the push is about; a later call replaces it. Never throws.</summary>
+    public NotificationDispatchBuilder WithSubject(NotificationDispatchSubjectType? type, int? id)
+    {
+        SubjectType = type;
+        SubjectId = id;
+        return this;
+    }
 
     /// <summary>Firebase accepted the message for this token.</summary>
     public void Accepted(DeviceToken token) => SuccessCount++;
@@ -183,7 +222,11 @@ public sealed class NotificationDispatchBuilder
             SuccessCount = SuccessCount,
             FailureCount = FailureCount,
             PrunedCount = PrunedCount,
-            ErrorCode = ErrorCode
+            ErrorCode = ErrorCode,
+            Title = Title,
+            Body = Body,
+            SubjectType = SubjectType,
+            SubjectId = SubjectId
         };
         foreach (var failure in _failures)
         {
@@ -243,6 +286,24 @@ public sealed class NotificationDispatchBuilder
         DateTimeKind.Local => value.ToUniversalTime(),
         _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
     };
+
+    /// <summary>Trimmed, cut to <paramref name="maxLength"/> without splitting a surrogate pair; null when blank.</summary>
+    internal static string SnapshotText(string value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var text = value.Trim();
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        var cut = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+        return text[..cut].TrimEnd();
+    }
 
     private static string Truncate(string value, int maxLength) =>
         value == null || value.Length <= maxLength ? value : value[..maxLength];
