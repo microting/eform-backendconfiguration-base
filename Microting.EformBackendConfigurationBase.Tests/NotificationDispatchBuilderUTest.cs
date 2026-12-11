@@ -313,4 +313,89 @@ public class NotificationDispatchBuilderUTest
         Assert.That(row.ErrorCode, Is.EqualTo("[redacted]"));
         Assert.That(row.DeviceFailures.Single().ErrorCode, Is.EqualTo("[redacted]"));
     }
+
+    [Test]
+    public void Build_WithoutTextOrSubject_LeavesThemNull()
+    {
+        var row = new NotificationDispatchBuilder(Subject(), 1).Build(Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.Title, Is.Null);
+            Assert.That(row.Body, Is.Null);
+            Assert.That(row.SubjectType, Is.Null);
+            Assert.That(row.SubjectId, Is.Null);
+        });
+    }
+
+    [Test]
+    public void WithText_AndWithSubject_AreCopiedToTheRow()
+    {
+        var builder = new NotificationDispatchBuilder(Subject(NotificationDispatchKind.AdhocReminder), 1)
+            .WithText("  Kontrol af nødbelysning ", "Påmindelse: Opgaven har deadline 10-12-2026\n")
+            .WithSubject(NotificationDispatchSubjectType.AdhocTask, 812);
+
+        var row = builder.Build(Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.Title, Is.EqualTo("Kontrol af nødbelysning"));
+            Assert.That(row.Body, Is.EqualTo("Påmindelse: Opgaven har deadline 10-12-2026"));
+            Assert.That(row.SubjectType, Is.EqualTo(NotificationDispatchSubjectType.AdhocTask));
+            Assert.That(row.SubjectId, Is.EqualTo(812));
+        });
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    public void WithText_Blank_IsNull(string blank)
+    {
+        var row = new NotificationDispatchBuilder(Subject(), 1).WithText(blank, blank).Build(Now);
+
+        Assert.That(row.Title, Is.Null);
+        Assert.That(row.Body, Is.Null);
+    }
+
+    [Test]
+    public void WithText_CutsToTheColumnLengths()
+    {
+        var row = new NotificationDispatchBuilder(Subject(), 1)
+            .WithText(new string('t', 300), new string('b', 600)).Build(Now);
+
+        Assert.That(row.Title, Is.EqualTo(new string('t', NotificationDispatchBuilder.MaxTitleLength)));
+        Assert.That(row.Body, Is.EqualTo(new string('b', NotificationDispatchBuilder.MaxBodyLength)));
+    }
+
+    [Test]
+    public void WithText_NeverSplitsASurrogatePair()
+    {
+        // 254 characters, then an emoji (two UTF-16 units) straddling the 255 limit.
+        var title = new string('a', 254) + "\U0001F416" + "tail";
+
+        var row = new NotificationDispatchBuilder(Subject(), 1).WithText(title, null).Build(Now);
+
+        Assert.That(row.Title, Is.EqualTo(new string('a', 254)));
+        Assert.That(char.IsHighSurrogate(row.Title[^1]), Is.False);
+    }
+
+    [Test]
+    public void WithText_ALaterCallReplacesBoth()
+    {
+        var row = new NotificationDispatchBuilder(Subject(), 1)
+            .WithText("first", "first body").WithText("second", null).Build(Now);
+
+        Assert.That((row.Title, row.Body), Is.EqualTo(("second", (string)null)));
+    }
+
+    [Test]
+    public void WithText_IsNotSanitizedLikeAnErrorCode()
+    {
+        // Pushed text is stored as shown: a 40+ character word is not taken for a token.
+        var longWord = new string('x', 45);
+
+        var row = new NotificationDispatchBuilder(Subject(), 1).WithText(longWord, longWord).Build(Now);
+
+        Assert.That(row.Title, Is.EqualTo(longWord));
+    }
 }

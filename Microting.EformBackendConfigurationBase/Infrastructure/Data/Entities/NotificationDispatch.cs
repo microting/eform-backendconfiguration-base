@@ -39,7 +39,9 @@ using Enum;
 /// after one year by <see cref="Helpers.NotificationSendLogRetention"/> (approved exception to the
 /// soft-delete rule, for the send-log tables only). No Version table.
 /// </para>
-/// Ids, counters and error codes only: no title, body, FCM token or message text. All times are UTC.
+/// Ids, counters and error codes, plus a snapshot of the visible title and body the worker was shown
+/// (cut to the column length), so the admin list can name a push after its subject is edited or
+/// deleted. Never an FCM token or the data payload. All times are UTC.
 /// </summary>
 public class NotificationDispatch
 {
@@ -93,6 +95,21 @@ public class NotificationDispatch
     /// or message text.</summary>
     [StringLength(64)]
     public string ErrorCode { get; set; }
+
+    /// <summary>The notification title as pushed; null for a row written before 11.0.9 or by a sender
+    /// that gives none.</summary>
+    [StringLength(255)]
+    public string Title { get; set; }
+
+    /// <summary>The notification body as pushed, cut to the column length.</summary>
+    [StringLength(500)]
+    public string Body { get; set; }
+
+    /// <summary>What <see cref="SubjectId"/> points at; null when the push is about no single entity.</summary>
+    public NotificationDispatchSubjectType? SubjectType { get; set; }
+
+    /// <summary>The id of the entity the push is about. No FK: the log outlives it.</summary>
+    public int? SubjectId { get; set; }
 
     /// <summary>One row per device that failed or was pruned; none for successes.</summary>
     public List<NotificationDispatchDeviceFailure> DeviceFailures { get; set; } = new();

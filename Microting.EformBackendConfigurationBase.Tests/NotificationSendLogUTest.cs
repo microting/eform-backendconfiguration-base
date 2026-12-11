@@ -172,6 +172,43 @@ public class NotificationSendLogUTest
     }
 
     [Test]
+    public async Task RecordAsync_StoresTheTextAndSubject_AsOfTheCall()
+    {
+        var longBody = new string('b', 480) + " æøå " + new string('c', 100);
+        var builder = new NotificationDispatchBuilder(new NotificationDispatchSubject(
+                NotificationDispatchKind.TailBiteOutbreak, NotificationSender.PluginHost, "halebid", 42, PropertyId: 3), 1)
+            .WithText("Udbrud af halebid", longBody)
+            .WithSubject(NotificationDispatchSubjectType.TailBiteOutbreak, 17);
+        builder.Accepted(Token(1));
+
+        // Snapshotted before the first await: a sender that changes the builder afterwards changes nothing.
+        var write = Log().RecordAsync(builder);
+        builder.WithText("changed", "changed").WithSubject(NotificationDispatchSubjectType.AdhocTask, 99);
+        await write;
+
+        Assert.That(_reports, Is.Empty);
+        var row = await _dbContext.NotificationDispatches.AsNoTracking().SingleAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.Title, Is.EqualTo("Udbrud af halebid"));
+            Assert.That(row.Body, Is.EqualTo(longBody[..NotificationDispatchBuilder.MaxBodyLength]));
+            Assert.That(row.SubjectType, Is.EqualTo(NotificationDispatchSubjectType.TailBiteOutbreak));
+            Assert.That(row.SubjectId, Is.EqualTo(17));
+        });
+    }
+
+    [Test]
+    public async Task RecordAsync_WithoutText_StoresNulls()
+    {
+        await Log().RecordAsync(new NotificationDispatchBuilder(new NotificationDispatchSubject(
+            NotificationDispatchKind.ChemicalAlertSummary, NotificationSender.ServiceContainer, "chemistry", 77), 0));
+
+        var row = await _dbContext.NotificationDispatches.AsNoTracking().SingleAsync();
+        Assert.That((row.Title, row.Body, row.SubjectType, row.SubjectId),
+            Is.EqualTo(((string)null, (string)null, (NotificationDispatchSubjectType?)null, (int?)null)));
+    }
+
+    [Test]
     public async Task RecordAsync_SilentKind_GoesToTheDailyCountOnly()
     {
         await Log().RecordAsync(Silent());

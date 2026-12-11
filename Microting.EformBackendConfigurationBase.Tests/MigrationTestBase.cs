@@ -109,6 +109,18 @@ public abstract class MigrationTestBase
         "SELECT CONCAT_WS('|', TABLE_NAME, 'fk', CONSTRAINT_NAME, REFERENCED_TABLE_NAME, DELETE_RULE) " +
         "FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE constraint_schema = DATABASE()");
 
+    /// <summary>
+    /// The columns <paramref name="entity"/> maps to as of the migration under test (its Designer's
+    /// target model), not the current model: a later migration may add columns to the same table.
+    /// </summary>
+    protected IEnumerable<string> MappedColumnsAtMigrationUnderTest(Type entity)
+    {
+        var assembly = _dbContext.GetService<IMigrationsAssembly>();
+        var migration = assembly.CreateMigration(assembly.Migrations[_migrationUnderTest], _dbContext.Database.ProviderName);
+        return migration.TargetModel.FindEntityType(entity.FullName!)
+            .GetProperties().Select(p => p.GetColumnName()).OrderBy(c => c, StringComparer.Ordinal);
+    }
+
     protected object Scalar(string sql)
     {
         using var command = OpenCommand(sql);

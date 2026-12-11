@@ -175,8 +175,7 @@ public class NotificationSendLogMigrationUTest : MigrationTestBase
     {
         MigrateTo(_migrationUnderTest);
 
-        var mapped = _dbContext.Model.FindEntityType(entity)
-            .GetProperties().Select(p => p.GetColumnName()).OrderBy(c => c, StringComparer.Ordinal);
+        var mapped = MappedColumnsAtMigrationUnderTest(entity);
         Assert.That(Strings(
             "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE table_schema = DATABASE() " +
             "AND table_name = '" + table + "' ORDER BY COLUMN_NAME"), Is.EqualTo(mapped));
