@@ -36,7 +36,7 @@ using NUnit.Framework;
 [TestFixture]
 public class NotificationDispatchSubjectMigrationUTest : MigrationTestBase
 {
-    protected override string DatabaseName => "backend-configuration-pn-notification-dispatch-subject-migration-tests";
+    protected override string DatabaseName => "backend-configuration-pn-dispatch-subject-migration-tests";
 
     protected override string MigrationName => "AddNotificationDispatchSubject";
 
