@@ -203,4 +203,51 @@ public class AreaRulePlanningUTest : DbTestFixture
         Assert.That(planningList.Count, Is.EqualTo(1));
         Assert.That(planningList[0].RepeatWeekdaysCsv, Is.Null);
     }
+
+    [Test]
+    public async Task AreaRulePlanning_Create_LeavesFieldCycleColumnsNull()
+    {
+        var planning = NewPlanning("1,3,5");
+        await planning.Create(DbContext);
+
+        var saved = DbContext.AreaRulePlannings.AsNoTracking().Single();
+        var version = DbContext.AreaRulesPlanningVersions.AsNoTracking().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.FieldCycleStartDate, Is.Null);
+            Assert.That(saved.FieldCycleForStartDate, Is.Null);
+            Assert.That(saved.FieldCycleShift, Is.Null);
+            Assert.That(version.FieldCycleStartDate, Is.Null);
+            Assert.That(version.FieldCycleForStartDate, Is.Null);
+            Assert.That(version.FieldCycleShift, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task AreaRulePlanning_Update_CopiesFieldCycleColumnsToVersion()
+    {
+        var planning = NewPlanning("1,3,5");
+        await planning.Create(DbContext);
+
+        planning.FieldCycleStartDate = new DateTime(2026, 3, 2);
+        planning.FieldCycleForStartDate = new DateTime(2026, 3, 9);
+        planning.FieldCycleShift = 7;
+        await planning.Update(DbContext);
+
+        var saved = DbContext.AreaRulePlannings.AsNoTracking().Single();
+        var versions = DbContext.AreaRulesPlanningVersions.AsNoTracking().OrderBy(v => v.Version).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved.FieldCycleStartDate, Is.EqualTo(new DateTime(2026, 3, 2)));
+            Assert.That(saved.FieldCycleForStartDate, Is.EqualTo(new DateTime(2026, 3, 9)));
+            Assert.That(saved.FieldCycleShift, Is.EqualTo(7));
+            Assert.That(versions, Has.Count.EqualTo(2));
+            Assert.That(versions[0].FieldCycleShift, Is.Null);
+            Assert.That(versions[1].FieldCycleStartDate, Is.EqualTo(new DateTime(2026, 3, 2)));
+            Assert.That(versions[1].FieldCycleForStartDate, Is.EqualTo(new DateTime(2026, 3, 9)));
+            Assert.That(versions[1].FieldCycleShift, Is.EqualTo(7));
+        });
+    }
 }

@@ -10,6 +10,7 @@ public class ComplianceVersion : PnBase
     public int PlanningId { get; set; }
     public int PropertyId { get; set; }
     public DateTime Deadline { get; set; }
+    public DateTime? OriginalDate { get; set; }
     public DateTime StartDate { get; set; }
     public int ComplianceId { get; set; }
     public int MicrotingSdkCaseId { get; set; }

@@ -98,6 +98,12 @@ public class AreaRulePlanning: PnBase
 
     public bool UseStartDateAsStartOfPeriod { get; set; }
 
+    public DateTime? FieldCycleStartDate { get; set; }
+
+    public DateTime? FieldCycleForStartDate { get; set; }
+
+    public int? FieldCycleShift { get; set; }
+
     public virtual List<AreaRulePlanningTag> AreaRulePlanningTags { get; set; } = new();
 
     public virtual List<AreaRulePlanningWorkerTag> AreaRulePlanningWorkerTags { get; set; } = new();

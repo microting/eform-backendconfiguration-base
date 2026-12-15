@@ -80,4 +80,10 @@ public class AreaRulePlanningVersion : PnBase
     public bool ComplianceEnabled { get; set; }
 
     public bool UseStartDateAsStartOfPeriod { get; set; }
+
+    public DateTime? FieldCycleStartDate { get; set; }
+
+    public DateTime? FieldCycleForStartDate { get; set; }
+
+    public int? FieldCycleShift { get; set; }
 }
