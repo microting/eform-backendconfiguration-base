@@ -2139,6 +2139,15 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("FieldCycleForStartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("FieldCycleShift")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FieldCycleStartDate")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int>("FolderId")
                         .HasColumnType("int");
 
@@ -2455,6 +2464,15 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("FieldCycleForStartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("FieldCycleShift")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FieldCycleStartDate")
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("FolderId")
@@ -3886,6 +3904,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<bool>("MovedToExpiredFolder")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<DateTime?>("OriginalDate")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int>("PlanningCaseSiteId")
                         .HasColumnType("int");
 
@@ -3959,6 +3980,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.Property<bool>("MovedToExpiredFolder")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("OriginalDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("PlanningCaseSiteId")
                         .HasColumnType("int");
