@@ -271,6 +271,19 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<NotificationDispatchDeviceFailure> NotificationDispatchDeviceFailures { get; set; }
     public DbSet<SilentPushDailyCount> SilentPushDailyCounts { get; set; }
 
+    // Compliance templates (AddControlTemplates): folders, templates, their field keys, field rules and the
+    // markers of manually edited translations.
+    public DbSet<ControlFolder> ControlFolders { get; set; }
+    public DbSet<ControlFolderVersion> ControlFolderVersions { get; set; }
+    public DbSet<ControlTemplate> ControlTemplates { get; set; }
+    public DbSet<ControlTemplateVersion> ControlTemplateVersions { get; set; }
+    public DbSet<ControlTemplateField> ControlTemplateFields { get; set; }
+    public DbSet<ControlTemplateFieldVersion> ControlTemplateFieldVersions { get; set; }
+    public DbSet<FieldRule> FieldRules { get; set; }
+    public DbSet<FieldRuleVersion> FieldRuleVersions { get; set; }
+    public DbSet<ControlTranslationEdit> ControlTranslationEdits { get; set; }
+    public DbSet<ControlTranslationEditVersion> ControlTranslationEditVersions { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -602,6 +615,42 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasIndex(e => new { e.DayUtc, e.SdkSiteId, e.Kind, e.AppId })
             .IsUnique()
             .HasDatabaseName("UX_SilentPushDailyCounts_Day_Site_Kind_App");
+
+        // Compliance templates (AddControlTemplates, new tables only). CheckListId, FieldId, LanguageId and
+        // SubjectId are SDK ids in another database: loose keys without an FK. Folders and templates are
+        // soft-deleted, so every FK is Restrict. Unique indexes allow many NULLs: tenant folders and templates
+        // have no SourceKey.
+        modelBuilder.Entity<ControlFolder>().HasOne(x => x.Parent)
+            .WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlFolder>().HasIndex(e => new { e.ParentId, e.SortOrder });
+        modelBuilder.Entity<ControlFolder>().HasIndex(e => e.SourceKey).IsUnique();
+
+        modelBuilder.Entity<ControlTemplate>().HasOne(x => x.ControlFolder)
+            .WithMany()
+            .HasForeignKey(x => x.ControlFolderId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlTemplate>().HasIndex(e => e.CheckListId);
+        modelBuilder.Entity<ControlTemplate>().HasIndex(e => e.SourceKey).IsUnique();
+
+        modelBuilder.Entity<ControlTemplateField>().HasOne(x => x.ControlTemplate)
+            .WithMany(x => x.Fields)
+            .HasForeignKey(x => x.ControlTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlTemplateField>().HasIndex(e => new { e.ControlTemplateId, e.FieldKey }).IsUnique();
+
+        modelBuilder.Entity<FieldRule>().HasIndex(e => e.FieldId);
+
+        modelBuilder.Entity<ControlTranslationEdit>().HasOne(x => x.ControlTemplate)
+            .WithMany()
+            .HasForeignKey(x => x.ControlTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // Named explicitly: EF's generated name exceeds MariaDB's 64 characters.
+        modelBuilder.Entity<ControlTranslationEdit>()
+            .HasIndex(e => new { e.ControlTemplateId, e.LanguageId, e.TextKind, e.SubjectId })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlTranslationEdits_Template_Language_Kind_Subject");
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
