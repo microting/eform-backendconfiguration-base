@@ -284,6 +284,34 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlTranslationEdit> ControlTranslationEdits { get; set; }
     public DbSet<ControlTranslationEditVersion> ControlTranslationEditVersions { get; set; }
 
+    // Control sets (AddControlSets): sets of compliance templates and where each template applies.
+    public DbSet<ControlSet> ControlSets { get; set; }
+    public DbSet<ControlSetVersion> ControlSetVersions { get; set; }
+    public DbSet<ControlSetTemplate> ControlSetTemplates { get; set; }
+    public DbSet<ControlSetTemplateVersion> ControlSetTemplateVersions { get; set; }
+
+    // Shared places (AddPropertyLocations): stables, rooms and outdoor areas, and the modules using them.
+    public DbSet<PropertyLocation> PropertyLocations { get; set; }
+    public DbSet<PropertyLocationVersion> PropertyLocationVersions { get; set; }
+    public DbSet<PropertyLocationModule> PropertyLocationModules { get; set; }
+    public DbSet<PropertyLocationModuleVersion> PropertyLocationModuleVersions { get; set; }
+
+    // Rollouts (AddControlRollouts): rollouts, their properties and runs, the tasks they made, and template drafts.
+    public DbSet<ControlRollout> ControlRollouts { get; set; }
+    public DbSet<ControlRolloutVersion> ControlRolloutVersions { get; set; }
+    public DbSet<ControlRolloutProperty> ControlRolloutProperties { get; set; }
+    public DbSet<ControlRolloutPropertyVersion> ControlRolloutPropertyVersions { get; set; }
+    public DbSet<ControlRolloutRun> ControlRolloutRuns { get; set; }
+    public DbSet<ControlRolloutRunVersion> ControlRolloutRunVersions { get; set; }
+    public DbSet<ControlTaskLink> ControlTaskLinks { get; set; }
+    public DbSet<ControlTaskLinkVersion> ControlTaskLinkVersions { get; set; }
+    public DbSet<ControlTemplateDraft> ControlTemplateDrafts { get; set; }
+    public DbSet<ControlTemplateDraftVersion> ControlTemplateDraftVersions { get; set; }
+
+    // Own points (AddControlOwnPoints): an administrator's own points on one control.
+    public DbSet<ControlOwnPointForm> ControlOwnPointForms { get; set; }
+    public DbSet<ControlOwnPointFormVersion> ControlOwnPointFormVersions { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -651,6 +679,78 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasIndex(e => new { e.ControlTemplateId, e.LanguageId, e.TextKind, e.SubjectId })
             .IsUnique()
             .HasDatabaseName("UX_ControlTranslationEdits_Template_Language_Kind_Subject");
+
+        // Control sets (AddControlSets, new tables only). Every FK is Restrict: sets, places and rollouts are
+        // soft-deleted. Unique indexes allow many NULLs: tenant sets have no SourceKey.
+        modelBuilder.Entity<ControlSet>().HasIndex(e => e.SourceKey).IsUnique();
+        modelBuilder.Entity<ControlSet>().HasMany(x => x.Templates)
+            .WithOne()
+            .HasForeignKey(x => x.ControlSetId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlSetTemplate>().HasOne<ControlTemplate>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlSetTemplate>()
+            .HasIndex(e => new { e.ControlSetId, e.ControlTemplateId, e.AppliesTo })
+            .IsUnique();
+
+        // Shared places (AddPropertyLocations, new tables only). PropertyId is a loose key.
+        modelBuilder.Entity<PropertyLocation>().HasOne(x => x.Parent)
+            .WithMany()
+            .HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PropertyLocation>().HasIndex(e => new { e.PropertyId, e.ParentId });
+        modelBuilder.Entity<PropertyLocation>().HasMany(x => x.Modules)
+            .WithOne()
+            .HasForeignKey(x => x.PropertyLocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PropertyLocationModule>().HasIndex(e => new { e.PropertyLocationId, e.Module }).IsUnique();
+
+        // Rollouts (AddControlRollouts, new tables only). PropertyId, LastRunId, PropertyLocationId and
+        // ControlTaskLink.ControlTemplateId are loose keys; AreaRulePlanningId and ItemPlanningId point to the
+        // task and its items-planning planning (another database).
+        modelBuilder.Entity<ControlRollout>().HasOne<ControlSet>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlSetId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlRollout>().HasMany(x => x.Properties)
+            .WithOne()
+            .HasForeignKey(x => x.ControlRolloutId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlRolloutProperty>().HasIndex(e => new { e.ControlRolloutId, e.PropertyId }).IsUnique();
+        modelBuilder.Entity<ControlRolloutProperty>().HasIndex(e => e.PropertyId);
+        modelBuilder.Entity<ControlRolloutRun>().HasOne<ControlRollout>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlRolloutId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlRolloutRun>().HasIndex(e => new { e.ControlRolloutId, e.RunNumber }).IsUnique();
+        modelBuilder.Entity<ControlTaskLink>().HasOne<ControlRollout>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlRolloutId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // One task per control and generation across all rollouts. Named explicitly: EF's generated name
+        // exceeds MariaDB's 64 characters.
+        modelBuilder.Entity<ControlTaskLink>()
+            .HasIndex(e => new { e.PropertyId, e.ControlTemplateId, e.LocationKey, e.Part, e.Generation })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlTaskLinks_Property_Template_Location_Part_Generation");
+        modelBuilder.Entity<ControlTaskLink>().HasIndex(e => e.AreaRulePlanningId);
+        modelBuilder.Entity<ControlTaskLink>().HasIndex(e => e.ItemPlanningId);
+        modelBuilder.Entity<ControlTaskLink>().HasIndex(e => e.ControlRolloutId);
+        modelBuilder.Entity<ControlTaskLink>().HasIndex(e => e.PropertyLocationId);
+        modelBuilder.Entity<ControlTemplateDraft>().HasOne<ControlTemplate>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlTemplateDraft>().HasIndex(e => e.ControlTemplateId).IsUnique();
+
+        // Own points (AddControlOwnPoints, new table only). All ids are loose keys. Named explicitly: EF's
+        // generated name exceeds MariaDB's 64 characters.
+        modelBuilder.Entity<ControlOwnPointForm>()
+            .HasIndex(e => new { e.PropertyId, e.ForControlTemplateId, e.LocationKey })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlOwnPointForms_Property_ForTemplate_Location");
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
