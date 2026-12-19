@@ -312,6 +312,14 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlOwnPointForm> ControlOwnPointForms { get; set; }
     public DbSet<ControlOwnPointFormVersion> ControlOwnPointFormVersions { get; set; }
 
+    // Rule hits (AddControlRuleHits): the consequences of an answer on a round, and their follow-ups and reminders.
+    public DbSet<ControlRuleHit> ControlRuleHits { get; set; }
+    public DbSet<ControlRuleHitVersion> ControlRuleHitVersions { get; set; }
+
+    // Office registrations (AddControlOfficeRegistrations): rounds the office registered for a worker.
+    public DbSet<ControlOfficeRegistration> ControlOfficeRegistrations { get; set; }
+    public DbSet<ControlOfficeRegistrationVersion> ControlOfficeRegistrationVersions { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -751,6 +759,22 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasIndex(e => new { e.PropertyId, e.ForControlTemplateId, e.LocationKey })
             .IsUnique()
             .HasDatabaseName("UX_ControlOwnPointForms_Property_ForTemplate_Location");
+
+        // Rule hits (AddControlRuleHits, new tables only). Every id is a loose key. The unique key is the one
+        // idempotency guard for hits: one row per case, field and rule (FieldRuleId 0 = the office's deviation).
+        modelBuilder.Entity<ControlRuleHit>()
+            .HasIndex(e => new { e.MicrotingSdkCaseId, e.FieldId, e.FieldRuleId })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlRuleHits_Case_Field_Rule");
+        modelBuilder.Entity<ControlRuleHit>().HasIndex(e => e.ControlTaskLinkId);
+        modelBuilder.Entity<ControlRuleHit>().HasIndex(e => e.AdhocTaskId);
+
+        // Office registrations (AddControlOfficeRegistrations, new tables only). One per SDK case, the only lookup
+        // key: Update soft-deletes the Compliance row.
+        modelBuilder.Entity<ControlOfficeRegistration>()
+            .HasIndex(e => e.MicrotingSdkCaseId)
+            .IsUnique()
+            .HasDatabaseName("UX_ControlOfficeRegistrations_Case");
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
