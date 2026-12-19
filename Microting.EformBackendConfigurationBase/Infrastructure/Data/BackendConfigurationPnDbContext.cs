@@ -320,6 +320,14 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlOfficeRegistration> ControlOfficeRegistrations { get; set; }
     public DbSet<ControlOfficeRegistrationVersion> ControlOfficeRegistrationVersions { get; set; }
 
+    // Shared calendar links (AddSharedCalendarLinks): show-only calendar links per property.
+    public DbSet<SharedCalendarLink> SharedCalendarLinks { get; set; }
+    public DbSet<SharedCalendarLinkVersion> SharedCalendarLinkVersions { get; set; }
+
+    // Shared calendar sets (AddSharedCalendarSets): the control sets chosen for a property's calendar.
+    public DbSet<SharedCalendarSet> SharedCalendarSets { get; set; }
+    public DbSet<SharedCalendarSetVersion> SharedCalendarSetVersions { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -775,6 +783,24 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasIndex(e => e.MicrotingSdkCaseId)
             .IsUnique()
             .HasDatabaseName("UX_ControlOfficeRegistrations_Case");
+
+        // Shared calendar links (AddSharedCalendarLinks, new tables only). The code is the public lookup key and
+        // unique; the property index serves the admin's "this property's link". One live link per property is the
+        // service's rule under the property lock, not a key: withdrawn links keep their rows.
+        modelBuilder.Entity<SharedCalendarLink>()
+            .HasIndex(e => e.Code)
+            .IsUnique()
+            .HasDatabaseName("UX_SharedCalendarLinks_Code");
+        modelBuilder.Entity<SharedCalendarLink>()
+            .HasIndex(e => e.PropertyId)
+            .HasDatabaseName("IX_SharedCalendarLinks_PropertyId");
+
+        // Shared calendar sets (AddSharedCalendarSets, new tables only). One row per property and set; an unchosen
+        // set is soft-deleted and revived, never inserted twice.
+        modelBuilder.Entity<SharedCalendarSet>()
+            .HasIndex(e => new { e.PropertyId, e.ControlSetId })
+            .IsUnique()
+            .HasDatabaseName("UX_SharedCalendarSets_Property_Set");
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
