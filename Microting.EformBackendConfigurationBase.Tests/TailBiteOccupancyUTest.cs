@@ -36,7 +36,7 @@ public class TailBiteOccupancyUTest : DbTestFixture
     [Test]
     public async Task Occupancy_StoresSourceAsInt()
     {
-        var occ = new TailBiteOccupancy { LocationId = 1, PigCount = 360, Source = TailBiteOccupancySource.Manual, ValidFrom = new DateTime(2026, 9, 15, 0, 0, 0, DateTimeKind.Utc) };
+        var occ = new TailBiteOccupancy { PropertyLocationId = (await TailBiteTestData.NewPropertyLocation(DbContext)).Id, PigCount = 360, Source = TailBiteOccupancySource.Manual, ValidFrom = new DateTime(2026, 9, 15, 0, 0, 0, DateTimeKind.Utc) };
         await occ.Create(DbContext);
         Assert.That((await DbContext.TailBiteOccupancies.AsNoTracking().SingleAsync()).Source, Is.EqualTo(TailBiteOccupancySource.Manual));
     }

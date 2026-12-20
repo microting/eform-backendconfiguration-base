@@ -28,7 +28,7 @@ using System;
 
 public class TailBiteOccupancy : PnBase
 {
-    public int LocationId { get; set; }
+    public int PropertyLocationId { get; set; }
     public int PigCount { get; set; }
     public TailBiteOccupancySource Source { get; set; }
     public DateTime ValidFrom { get; set; }

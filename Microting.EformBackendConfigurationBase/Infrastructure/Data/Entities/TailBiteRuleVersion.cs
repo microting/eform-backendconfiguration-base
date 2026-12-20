@@ -26,7 +26,7 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 public class TailBiteRuleVersion : PnBase
 {
-    public int LocationId { get; set; }
+    public int PropertyLocationId { get; set; }
     public int? MinBittenPigs { get; set; }
     public int? MinSevere { get; set; }
     public int WindowDays { get; set; }

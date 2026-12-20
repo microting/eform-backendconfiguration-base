@@ -8541,6 +8541,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasIndex("ParentId");
 
+                    b.HasIndex("QrCode")
+                        .IsUnique();
+
                     b.HasIndex("PropertyId", "ParentId");
 
                     b.ToTable("PropertyLocations");
@@ -9536,114 +9539,6 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.ToTable("TailBiteAssessmentActionVersions");
                 });
 
-            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteLocation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("CreatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<int?>("ParentId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PropertyId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("QrCode")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("UpdatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("int");
-
-                    b.Property<string>("WorkflowState")
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("QrCode")
-                        .IsUnique();
-
-                    b.HasIndex("PropertyId", "ParentId");
-
-                    b.ToTable("TailBiteLocations");
-                });
-
-            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteLocationVersion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("CreatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Name")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
-
-                    b.Property<int?>("ParentId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PropertyId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("QrCode")
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TailBiteLocationId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("UpdatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("int");
-
-                    b.Property<string>("WorkflowState")
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("TailBiteLocationVersions");
-                });
-
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOccupancy", b =>
                 {
                     b.Property<int>("Id")
@@ -9658,10 +9553,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
+                    b.Property<int>("PigCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("PigCount")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("Source")
@@ -9685,7 +9580,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId", "ValidFrom");
+                    b.HasIndex("PropertyLocationId", "ValidFrom");
 
                     b.ToTable("TailBiteOccupancies");
                 });
@@ -9704,10 +9599,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
+                    b.Property<int>("PigCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("PigCount")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("Source")
@@ -9757,13 +9652,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("OpenKey")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("int")
-                        .HasComputedColumnSql("CASE WHEN `ClosedAt` IS NULL AND COALESCE(`WorkflowState`, '') <> 'removed' THEN `LocationId` ELSE NULL END", true);
+                        .HasComputedColumnSql("CASE WHEN `ClosedAt` IS NULL AND COALESCE(`WorkflowState`, '') <> 'removed' THEN `PropertyLocationId` ELSE NULL END", true);
 
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("datetime(6)");
@@ -9772,6 +9664,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("RuleId")
@@ -9797,6 +9692,8 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasIndex("OpenKey")
                         .IsUnique();
+
+                    b.HasIndex("PropertyLocationId");
 
                     b.HasIndex("PropertyId", "ClosedAt");
 
@@ -9907,9 +9804,6 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("datetime(6)");
 
@@ -9917,6 +9811,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("RuleId")
@@ -10216,10 +10113,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int?>("LegacySeverity")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
+                    b.Property<int>("MinorCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("MinorCount")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("RegistrationId")
@@ -10243,9 +10140,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("PropertyLocationId");
 
-                    b.HasIndex("RegistrationId", "LocationId")
+                    b.HasIndex("RegistrationId", "PropertyLocationId")
                         .IsUnique();
 
                     b.ToTable("TailBiteRegistrationLocations");
@@ -10271,10 +10168,10 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int?>("LegacySeverity")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
+                    b.Property<int>("MinorCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("MinorCount")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("RegistrationId")
@@ -10623,13 +10520,13 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("MinBittenPigs")
                         .HasColumnType("int");
 
                     b.Property<int?>("MinSevere")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -10650,7 +10547,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("PropertyLocationId");
 
                     b.ToTable("TailBiteRules");
                 });
@@ -10672,13 +10569,13 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("MinBittenPigs")
                         .HasColumnType("int");
 
                     b.Property<int?>("MinSevere")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("TailBiteRuleId")
@@ -12374,6 +12271,24 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOccupancy", b =>
+                {
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOutbreak", b =>
+                {
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOutbreakLink", b =>
                 {
                     b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOutbreak", null)
@@ -12400,6 +12315,12 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteRegistrationLocation", b =>
                 {
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteRegistration", null)
                         .WithMany()
                         .HasForeignKey("RegistrationId")
@@ -12412,6 +12333,15 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteOutbreak", null)
                         .WithMany()
                         .HasForeignKey("OutbreakId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.TailBiteRule", b =>
+                {
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyLocationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

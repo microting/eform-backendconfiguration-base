@@ -43,7 +43,9 @@ public enum PropertyLocationKind
 {
     Stable = 1,
     Room = 2,
-    Outdoor = 3
+    Outdoor = 3,
+    // The one root of a property's places, made when Halebid is switched on.
+    PropertyRoot = 4
 }
 
 /// <summary>A module that can use a shared place.</summary>
@@ -52,7 +54,9 @@ public enum LocationModule
     Compliance = 1,
     TailBite = 2,
     Chemicals = 3,
-    Board = 4
+    Board = 4, // reserved
+    Adhoc = 5,
+    TankTasks = 6
 }
 
 /// <summary>Which task of a control a ControlTaskLink is: the control itself or its own points.</summary>

@@ -27,7 +27,7 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 public class TailBiteRegistrationLocationVersion : PnBase
 {
     public int RegistrationId { get; set; }
-    public int LocationId { get; set; }
+    public int PropertyLocationId { get; set; }
     public int MinorCount { get; set; }
     public int SevereCount { get; set; }
     public bool CountUnknown { get; set; }

@@ -26,35 +26,28 @@ namespace Microting.EformBackendConfigurationBase.Tests;
 
 using System;
 using System.Threading.Tasks;
-using Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
+using Infrastructure.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using static TailBiteTestData;
 
 [TestFixture]
 public class TailBiteRegistrationUTest : DbTestFixture
 {
-    private static TailBiteRegistration NewReg(Guid uuid) => new()
-    {
-        PropertyId = 1, SiteId = 7, ClientUuid = uuid,
-        RegisteredAt = new DateTime(2026, 10, 1, 6, 12, 0, DateTimeKind.Utc),
-        ReceivedAt = new DateTime(2026, 10, 1, 6, 12, 5, DateTimeKind.Utc),
-        EffectiveAt = new DateTime(2026, 10, 1, 6, 12, 0, DateTimeKind.Utc)
-    };
-
     [Test]
     public async Task ClientUuid_IsUnique()
     {
         var uuid = Guid.NewGuid();
-        await NewReg(uuid).Create(DbContext);
-        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewReg(uuid).Create(DbContext));
+        await NewRegistration(uuid).Create(DbContext);
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewRegistration(uuid).Create(DbContext));
     }
 
     [Test]
     public async Task Row_StoresCountsAndLegacySeverity()
     {
-        var reg = NewReg(Guid.NewGuid());
+        var reg = NewRegistration(Guid.NewGuid());
         await reg.Create(DbContext);
-        await new TailBiteRegistrationLocation { RegistrationId = reg.Id, LocationId = 5, MinorCount = 0, SevereCount = 0, CountUnknown = true, LegacySeverity = TailBiteSeverity.Severe }.Create(DbContext);
+        await new TailBiteRegistrationLocation { RegistrationId = reg.Id, PropertyLocationId = (await NewPropertyLocation(DbContext)).Id, MinorCount = 0, SevereCount = 0, CountUnknown = true, LegacySeverity = TailBiteSeverity.Severe }.Create(DbContext);
         var row = await DbContext.TailBiteRegistrationLocations.SingleAsync();
         Assert.That(row.CountUnknown, Is.True);
         Assert.That(row.LegacySeverity, Is.EqualTo(TailBiteSeverity.Severe));
@@ -72,10 +65,11 @@ public class TailBiteRegistrationUTest : DbTestFixture
     [Test]
     public async Task SameLocationTwiceInOneRegistration_Rejected()
     {
-        var reg = NewReg(Guid.NewGuid());
+        var reg = NewRegistration(Guid.NewGuid());
         await reg.Create(DbContext);
-        await new TailBiteRegistrationLocation { RegistrationId = reg.Id, LocationId = 5 }.Create(DbContext);
+        var place = (await NewPropertyLocation(DbContext)).Id;
+        await new TailBiteRegistrationLocation { RegistrationId = reg.Id, PropertyLocationId = place }.Create(DbContext);
         await Assert.ThrowsAsync<DbUpdateException>(async () =>
-            await new TailBiteRegistrationLocation { RegistrationId = reg.Id, LocationId = 5 }.Create(DbContext));
+            await new TailBiteRegistrationLocation { RegistrationId = reg.Id, PropertyLocationId = place }.Create(DbContext));
     }
 }

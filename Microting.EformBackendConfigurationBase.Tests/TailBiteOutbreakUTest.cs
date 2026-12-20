@@ -26,45 +26,43 @@ namespace Microting.EformBackendConfigurationBase.Tests;
 
 using System;
 using System.Threading.Tasks;
-using Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
+using Infrastructure.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using static TailBiteTestData;
 
 [TestFixture]
 public class TailBiteOutbreakUTest : DbTestFixture
 {
-    private static TailBiteOutbreak Open(int locationId) => new()
-    {
-        PropertyId = 1, LocationId = locationId, RuleId = 1, RuleVersion = 1,
-        OpenedAt = new DateTime(2026, 10, 1, 6, 0, 0, DateTimeKind.Utc), OpenedByRegistrationId = 1
-    };
-
     [Test]
     public async Task TwoOpenOutbreaks_SameLocation_Rejected()
     {
-        await Open(10).Create(DbContext);
-        await Assert.ThrowsAsync<DbUpdateException>(async () => await Open(10).Create(DbContext));
+        var place = (await NewPropertyLocation(DbContext)).Id;
+        await Open(place).Create(DbContext);
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await Open(place).Create(DbContext));
     }
 
     [Test]
     public async Task ClosedThenNewOpen_SameLocation_Allowed()
     {
-        var first = Open(10);
+        var place = (await NewPropertyLocation(DbContext)).Id;
+        var first = Open(place);
         await first.Create(DbContext);
         first.ClosedAt = new DateTime(2026, 10, 5, 0, 0, 0, DateTimeKind.Utc);
         first.ClosedBySiteId = 7;
         await first.Update(DbContext);
-        await Open(10).Create(DbContext);
+        await Open(place).Create(DbContext);
         Assert.That(await DbContext.TailBiteOutbreaks.CountAsync(), Is.EqualTo(2));
     }
 
     [Test]
     public async Task RemovedOpenOutbreak_DoesNotBlockNewOne()
     {
-        var first = Open(10);
+        var place = (await NewPropertyLocation(DbContext)).Id;
+        var first = Open(place);
         await first.Create(DbContext);
         await first.Delete(DbContext);
-        await Open(10).Create(DbContext);
+        await Open(place).Create(DbContext);
         Assert.That(await DbContext.TailBiteOutbreaks.CountAsync(), Is.EqualTo(2));
     }
 
@@ -81,15 +79,9 @@ public class TailBiteOutbreakUTest : DbTestFixture
     [Test]
     public async Task Link_ToMissingOutbreak_Rejected()
     {
-        var reg = new TailBiteRegistration
-        {
-            PropertyId = 1, SiteId = 7, ClientUuid = Guid.NewGuid(),
-            RegisteredAt = new DateTime(2026, 10, 1, 6, 0, 0, DateTimeKind.Utc),
-            ReceivedAt = new DateTime(2026, 10, 1, 6, 0, 0, DateTimeKind.Utc),
-            EffectiveAt = new DateTime(2026, 10, 1, 6, 0, 0, DateTimeKind.Utc)
-        };
+        var reg = NewRegistration(Guid.NewGuid(), new DateTime(2026, 10, 1, 6, 0, 0, DateTimeKind.Utc));
         await reg.Create(DbContext);
-        var regLoc = new TailBiteRegistrationLocation { RegistrationId = reg.Id, LocationId = 10 };
+        var regLoc = new TailBiteRegistrationLocation { RegistrationId = reg.Id, PropertyLocationId = (await NewPropertyLocation(DbContext)).Id };
         await regLoc.Create(DbContext);
         await Assert.ThrowsAsync<DbUpdateException>(async () =>
             await new TailBiteOutbreakLink { OutbreakId = 999999, RegistrationLocationId = regLoc.Id }.Create(DbContext));
