@@ -103,7 +103,7 @@ public sealed record TaskNotificationRetractResult(int Cancelled, int WithdrawRe
 /// </summary>
 public static class TaskNotificationOutbox
 {
-    private static readonly HashSet<string> KnownKinds = [TaskNotificationKinds.TaskDue];
+    private static readonly HashSet<string> KnownKinds = [TaskNotificationKinds.TaskDue, TaskNotificationKinds.ControlReminder];
 
     // ------------------------------------------------------------------ planner side
 
