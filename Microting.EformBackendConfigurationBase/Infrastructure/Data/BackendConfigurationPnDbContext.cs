@@ -328,6 +328,12 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<SharedCalendarSet> SharedCalendarSets { get; set; }
     public DbSet<SharedCalendarSetVersion> SharedCalendarSetVersions { get; set; }
 
+    // Saved control reports (AddControlReports): the settings of a report and the archive file kept per property and year.
+    public DbSet<ControlReport> ControlReports { get; set; }
+    public DbSet<ControlReportVersion> ControlReportVersions { get; set; }
+    public DbSet<ControlReportFile> ControlReportFiles { get; set; }
+    public DbSet<ControlReportFileVersion> ControlReportFileVersions { get; set; }
+
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -801,6 +807,17 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasIndex(e => new { e.PropertyId, e.ControlSetId })
             .IsUnique()
             .HasDatabaseName("UX_SharedCalendarSets_Property_Set");
+
+        // Saved control reports (AddControlReports, new tables only). Every id is a loose key. The monthly updater
+        // finds due reports by (AutoUpdate, NextRunOn); one archive file per report, property and year.
+        modelBuilder.Entity<ControlReport>()
+            .HasIndex(e => new { e.AutoUpdate, e.NextRunOn })
+            .HasDatabaseName("IX_ControlReports_AutoUpdate_NextRunOn");
+        modelBuilder.Entity<ControlReportFile>()
+            .HasIndex(e => new { e.ControlReportId, e.PropertyId, e.Year })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlReportFiles_Report_Property_Year");
+        modelBuilder.Entity<ControlReportFile>().HasIndex(e => e.FileId);
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
