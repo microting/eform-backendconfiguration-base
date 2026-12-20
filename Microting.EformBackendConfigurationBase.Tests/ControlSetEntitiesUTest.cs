@@ -125,7 +125,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
         var second = await NewRollout(set.Id);
         await NewLink(first.Id, template.Id, 1).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewLink(second.Id, template.Id, 1).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewLink(second.Id, template.Id, 1).Create(DbContext));
     }
 
     [Test]
@@ -145,7 +145,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
     {
         await NewSet("set.pig-farm");
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewSet("set.pig-farm"));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewSet("set.pig-farm"));
     }
 
     [Test]
@@ -164,7 +164,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
         var set = await NewSet(null);
         await NewSetTemplate(set.Id, template.Id, ControlAppliesTo.EachStable).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () =>
+        await Assert.ThrowsAsync<DbUpdateException>(async () =>
             await NewSetTemplate(set.Id, template.Id, ControlAppliesTo.EachStable).Create(DbContext));
     }
 
@@ -185,7 +185,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
         var place = await NewPlace();
         await NewModule(place.Id).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewModule(place.Id).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewModule(place.Id).Create(DbContext));
     }
 
     [Test]
@@ -195,7 +195,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
         var rollout = await NewRollout(set.Id);
         await NewRun(rollout.Id).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewRun(rollout.Id).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewRun(rollout.Id).Create(DbContext));
     }
 
     [Test]
@@ -204,7 +204,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
         var template = await NewTemplate();
         await NewDraft(template.Id).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewDraft(template.Id).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewDraft(template.Id).Create(DbContext));
     }
 
     [Test]
@@ -212,7 +212,7 @@ public class ControlSetEntitiesUTest : DbTestFixture
     {
         await NewOwnPointForm(30).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewOwnPointForm(31).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewOwnPointForm(31).Create(DbContext));
     }
 
     private async Task<ControlTemplate> NewTemplate()

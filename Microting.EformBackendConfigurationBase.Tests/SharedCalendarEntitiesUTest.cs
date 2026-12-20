@@ -87,7 +87,7 @@ public class SharedCalendarEntitiesUTest : DbTestFixture
     {
         await NewSet(propertyId: 11, controlSetId: 3).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () =>
+        await Assert.ThrowsAsync<DbUpdateException>(async () =>
             await NewSet(propertyId: 11, controlSetId: 3).Create(DbContext));
     }
 
@@ -106,7 +106,7 @@ public class SharedCalendarEntitiesUTest : DbTestFixture
     {
         await NewLink(propertyId: 11, code: "abc").Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () =>
+        await Assert.ThrowsAsync<DbUpdateException>(async () =>
             await NewLink(propertyId: 12, code: "abc").Create(DbContext));
     }
 

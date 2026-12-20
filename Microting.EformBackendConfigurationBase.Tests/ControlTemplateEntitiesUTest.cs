@@ -109,12 +109,12 @@ public class ControlTemplateEntitiesUTest : DbTestFixture
         if (entityName == "ControlFolder")
         {
             await NewFolder("folder.hygiene").Create(DbContext);
-            Assert.ThrowsAsync<DbUpdateException>(async () => await NewFolder("folder.hygiene").Create(DbContext));
+            await Assert.ThrowsAsync<DbUpdateException>(async () => await NewFolder("folder.hygiene").Create(DbContext));
         }
         else
         {
             await NewTemplate("template.cleaning").Create(DbContext);
-            Assert.ThrowsAsync<DbUpdateException>(async () => await NewTemplate("template.cleaning").Create(DbContext));
+            await Assert.ThrowsAsync<DbUpdateException>(async () => await NewTemplate("template.cleaning").Create(DbContext));
         }
     }
 
@@ -137,7 +137,7 @@ public class ControlTemplateEntitiesUTest : DbTestFixture
         await template.Create(DbContext);
         await NewField(template.Id, "temperature", 10).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewField(template.Id, "temperature", 11).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewField(template.Id, "temperature", 11).Create(DbContext));
     }
 
     [Test]
@@ -161,7 +161,7 @@ public class ControlTemplateEntitiesUTest : DbTestFixture
         await template.Create(DbContext);
         await NewMarker(template.Id).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewMarker(template.Id).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewMarker(template.Id).Create(DbContext));
     }
 
     private static ControlFolder NewFolder(string sourceKey) => new()
