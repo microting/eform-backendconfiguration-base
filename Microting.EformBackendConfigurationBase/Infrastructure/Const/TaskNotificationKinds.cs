@@ -31,4 +31,7 @@ public static class TaskNotificationKinds
 {
     /// <summary>A visible reminder shortly before a task's planned start.</summary>
     public const string TaskDue = "task_due";
+
+    /// <summary>A reminder that a control (compliance check) is due.</summary>
+    public const string ControlReminder = "control_reminder";
 }
