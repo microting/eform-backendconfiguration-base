@@ -114,7 +114,7 @@ public class AppBadgeUTest : DbTestFixture
             SdkSiteId = 42, OpenTaskCount = 2, ComputedAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
         });
 
-        Assert.ThrowsAsync<DbUpdateException>(() => DbContext.SaveChangesAsync());
+        await Assert.ThrowsAsync<DbUpdateException>(() => DbContext.SaveChangesAsync());
         DbContext.ChangeTracker.Clear();
         Assert.That(await DbContext.WorkerTaskBadgeCounts.CountAsync(), Is.EqualTo(1));
     }

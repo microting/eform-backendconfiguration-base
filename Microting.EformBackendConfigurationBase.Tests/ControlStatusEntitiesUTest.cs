@@ -88,7 +88,7 @@ public class ControlStatusEntitiesUTest : DbTestFixture
     {
         await NewHit(caseId: 501, fieldId: 7, fieldRuleId: 3).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () =>
+        await Assert.ThrowsAsync<DbUpdateException>(async () =>
             await NewHit(caseId: 501, fieldId: 7, fieldRuleId: 3).Create(DbContext));
     }
 
@@ -109,7 +109,7 @@ public class ControlStatusEntitiesUTest : DbTestFixture
     {
         await NewRegistration(caseId: 601).Create(DbContext);
 
-        Assert.ThrowsAsync<DbUpdateException>(async () => await NewRegistration(caseId: 601).Create(DbContext));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await NewRegistration(caseId: 601).Create(DbContext));
     }
 
     private static ControlRuleHit NewHit(int caseId, int fieldId, int fieldRuleId) => new()
