@@ -39,7 +39,7 @@ using NUnit.Framework;
 [TestFixture]
 public class TaskNotificationControlReminderUTest
 {
-    private const string DatabaseName = "backend-configuration-pn-task-notification-control-reminder-tests";
+    private const string DatabaseName = "backend-configuration-pn-control-reminder-tests";
 
     private const string ConnectionString =
         "Server = localhost; port = 3306; Database = " + DatabaseName +
