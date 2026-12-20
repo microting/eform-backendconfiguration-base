@@ -29,7 +29,7 @@ using System;
 public class TailBiteOutbreakVersion : PnBase
 {
     public int PropertyId { get; set; }
-    public int LocationId { get; set; }
+    public int PropertyLocationId { get; set; }
     public int RuleId { get; set; }
     public int RuleVersion { get; set; }
     public DateTime OpenedAt { get; set; }

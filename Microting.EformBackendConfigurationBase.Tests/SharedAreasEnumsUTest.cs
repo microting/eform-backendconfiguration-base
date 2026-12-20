@@ -1,7 +1,7 @@
 /*
 The MIT License (MIT)
 
-Copyright (c) 2007 - 2023 Microting A/S
+Copyright (c) 2007 - 2026 Microting A/S
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,15 +22,27 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
+namespace Microting.EformBackendConfigurationBase.Tests;
 
-using System.ComponentModel.DataAnnotations;
+using Infrastructure.Const;
+using NUnit.Framework;
 
-public class TailBiteLocation : PnBase
+// The shared-areas values (SharedAreasHalebid) are persisted ints: they never shift.
+[TestFixture]
+public class SharedAreasEnumsUTest
 {
-    public int PropertyId { get; set; }
-    public int? ParentId { get; set; }
-    [Required, StringLength(250)] public string Name { get; set; }
-    public int SortOrder { get; set; }
-    [Required, StringLength(32)] public string QrCode { get; set; }
+    [Test]
+    public void Enums_Values()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That((int)PropertyLocationKind.PropertyRoot, Is.EqualTo(4));
+            Assert.That((int)LocationModule.Compliance, Is.EqualTo(1));
+            Assert.That((int)LocationModule.TailBite, Is.EqualTo(2));
+            Assert.That((int)LocationModule.Chemicals, Is.EqualTo(3));
+            Assert.That((int)LocationModule.Board, Is.EqualTo(4));
+            Assert.That((int)LocationModule.Adhoc, Is.EqualTo(5));
+            Assert.That((int)LocationModule.TankTasks, Is.EqualTo(6));
+        });
+    }
 }

@@ -231,8 +231,6 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ChemicalAlertLogVersion> ChemicalAlertLogVersions { get; set; }
     public DbSet<TailBiteProperty> TailBiteProperties { get; set; }
     public DbSet<TailBitePropertyVersion> TailBitePropertyVersions { get; set; }
-    public DbSet<TailBiteLocation> TailBiteLocations { get; set; }
-    public DbSet<TailBiteLocationVersion> TailBiteLocationVersions { get; set; }
     public DbSet<TailBiteOccupancy> TailBiteOccupancies { get; set; }
     public DbSet<TailBiteOccupancyVersion> TailBiteOccupancyVersions { get; set; }
     public DbSet<TailBiteRegistration> TailBiteRegistrations { get; set; }
@@ -533,23 +531,21 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<TailBiteProperty>().HasIndex(e => e.PropertyId).IsUnique();
-        modelBuilder.Entity<TailBiteLocation>().HasIndex(e => e.QrCode).IsUnique();
-        modelBuilder.Entity<TailBiteLocation>().HasIndex(e => new { e.PropertyId, e.ParentId });
-        modelBuilder.Entity<TailBiteOccupancy>().HasIndex(e => new { e.LocationId, e.ValidFrom });
+        modelBuilder.Entity<TailBiteOccupancy>().HasIndex(e => new { e.PropertyLocationId, e.ValidFrom });
         modelBuilder.Entity<TailBiteRegistration>().HasIndex(e => e.ClientUuid).IsUnique();
         modelBuilder.Entity<TailBiteRegistration>().HasIndex(e => e.LegacyCaseId).IsUnique();
         modelBuilder.Entity<TailBiteRegistration>().HasIndex(e => new { e.PropertyId, e.EffectiveAt });
-        modelBuilder.Entity<TailBiteRegistrationLocation>().HasIndex(e => new { e.RegistrationId, e.LocationId }).IsUnique();
-        modelBuilder.Entity<TailBiteRegistrationLocation>().HasIndex(e => e.LocationId);
+        modelBuilder.Entity<TailBiteRegistrationLocation>().HasIndex(e => new { e.RegistrationId, e.PropertyLocationId }).IsUnique();
+        modelBuilder.Entity<TailBiteRegistrationLocation>().HasIndex(e => e.PropertyLocationId);
         modelBuilder.Entity<TailBiteRegistrationPhoto>().HasIndex(e => e.PhotoUuid).IsUnique();
         modelBuilder.Entity<TailBiteRegistrationPhoto>().HasIndex(e => e.RegistrationClientUuid);
         modelBuilder.Entity<TailBiteActionType>().HasIndex(e => new { e.PropertyId, e.Code }).IsUnique();
         modelBuilder.Entity<TailBiteRegistrationAction>().HasIndex(e => e.RegistrationId);
-        modelBuilder.Entity<TailBiteRule>().HasIndex(e => e.LocationId);
+        modelBuilder.Entity<TailBiteRule>().HasIndex(e => e.PropertyLocationId);
         modelBuilder.Entity<TailBiteOutbreak>()
             .Property<int?>("OpenKey")
             .HasComputedColumnSql(
-                "CASE WHEN `ClosedAt` IS NULL AND COALESCE(`WorkflowState`, '') <> 'removed' THEN `LocationId` ELSE NULL END",
+                "CASE WHEN `ClosedAt` IS NULL AND COALESCE(`WorkflowState`, '') <> 'removed' THEN `PropertyLocationId` ELSE NULL END",
                 stored: true);
         modelBuilder.Entity<TailBiteOutbreak>().HasIndex("OpenKey").IsUnique();
         modelBuilder.Entity<TailBiteOutbreak>().HasIndex(e => new { e.PropertyId, e.ClosedAt });
@@ -728,6 +724,14 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasForeignKey(x => x.PropertyLocationId)
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<PropertyLocationModule>().HasIndex(e => new { e.PropertyLocationId, e.Module }).IsUnique();
+
+        // Halebid points at the shared places (SharedAreasHalebid). Restrict: places are soft-deleted. The QR code
+        // is unique; many places have none, and MariaDB allows many NULLs in a unique index.
+        modelBuilder.Entity<PropertyLocation>().HasIndex(e => e.QrCode).IsUnique();
+        modelBuilder.Entity<TailBiteRegistrationLocation>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<TailBiteOccupancy>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<TailBiteRule>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<TailBiteOutbreak>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
 
         // Rollouts (AddControlRollouts, new tables only). PropertyId, LastRunId, PropertyLocationId and
         // ControlTaskLink.ControlTemplateId are loose keys; AreaRulePlanningId and ItemPlanningId point to the
