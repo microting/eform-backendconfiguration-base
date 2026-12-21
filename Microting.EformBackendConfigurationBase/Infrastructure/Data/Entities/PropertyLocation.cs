@@ -49,5 +49,8 @@ public class PropertyLocation : PnBase
     [StringLength(32)]
     public string QrCode { get; set; }
 
+    // The area's optional type (AreaTypes); a foreign key to AreaType (Restrict) with no navigation.
+    public int? AreaTypeId { get; set; }
+
     public virtual ICollection<PropertyLocationModule> Modules { get; set; } = new List<PropertyLocationModule>();
 }
