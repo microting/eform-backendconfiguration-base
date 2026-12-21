@@ -332,6 +332,11 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlReportFile> ControlReportFiles { get; set; }
     public DbSet<ControlReportFileVersion> ControlReportFileVersions { get; set; }
 
+    // Area types (AreaTypes): the customer's types of areas and their default modules.
+    public DbSet<AreaType> AreaTypes { get; set; }
+    public DbSet<AreaTypeVersion> AreaTypeVersions { get; set; }
+    public DbSet<AreaTypeModule> AreaTypeModules { get; set; }
+    public DbSet<AreaTypeModuleVersion> AreaTypeModuleVersions { get; set; }
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -822,6 +827,22 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .IsUnique()
             .HasDatabaseName("UX_ControlReportFiles_Report_Property_Year");
         modelBuilder.Entity<ControlReportFile>().HasIndex(e => e.FileId);
+
+        // Area types (AreaTypes). LiveNameKey is NameKey while the type is not removed (a closed type keeps its key),
+        // NULL once removed, so the unique index frees a removed type's name. One module row per type and module.
+        modelBuilder.Entity<AreaType>()
+            .Property<string>("LiveNameKey")
+            .HasMaxLength(250)
+            .HasComputedColumnSql(
+                "CASE WHEN COALESCE(`WorkflowState`, '') <> 'removed' THEN `NameKey` ELSE NULL END",
+                stored: true);
+        modelBuilder.Entity<AreaType>().HasIndex("LiveNameKey").IsUnique();
+        modelBuilder.Entity<AreaType>().HasMany(x => x.Modules).WithOne().HasForeignKey(x => x.AreaTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AreaTypeModule>().HasIndex(e => new { e.AreaTypeId, e.Module }).IsUnique();
+        modelBuilder.Entity<PropertyLocation>().HasOne<AreaType>().WithMany().HasForeignKey(x => x.AreaTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PropertyLocation>().HasIndex(e => e.AreaTypeId);
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.

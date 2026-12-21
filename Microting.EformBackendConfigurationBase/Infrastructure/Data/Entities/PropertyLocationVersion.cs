@@ -45,4 +45,6 @@ public class PropertyLocationVersion : PnBase
 
     [StringLength(32)]
     public string QrCode { get; set; }
+
+    public int? AreaTypeId { get; set; }
 }

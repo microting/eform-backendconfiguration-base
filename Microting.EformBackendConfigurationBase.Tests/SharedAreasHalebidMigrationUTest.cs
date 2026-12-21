@@ -30,6 +30,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Infrastructure.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 using NUnit.Framework;
 using static TailBiteTestData;
 
@@ -234,11 +235,26 @@ public class SharedAreasHalebidMigrationUTest : MigrationTestBase
         _ => table[..^1] + "Versions"
     };
 
-    // A refused insert stays tracked and would fail every later SaveChanges; each insert gets a fresh context.
+    // The database is only at SharedAreasHalebid, so the row is inserted with the columns that exist there: saving a
+    // PropertyLocation through EF would also write the later AreaTypeId column. A duplicate QrCode is rethrown as the
+    // DbUpdateException that EF's SaveChanges would have thrown. Each insert gets a fresh context and connection.
     private async Task<PropertyLocation> NewPlace(string qrCode)
     {
         await using var context = CreateContext();
-        return await NewPropertyLocation(context, qrCode);
+        await context.Database.OpenConnectionAsync();
+        try
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"INSERT INTO `PropertyLocations` (`PropertyId`, `ParentId`, `Kind`, `Name`, `SortOrder`, `QrCode`, `CreatedAt`, `UpdatedAt`, `WorkflowState`, `CreatedByUserId`, `UpdatedByUserId`, `Version`) VALUES (1, NULL, 1, 'Stald 1', 0, {qrCode}, '2026-03-01 06:00:00', '2026-03-01 06:00:00', 'created', 1, 1, 1)");
+            await using var command = context.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT LAST_INSERT_ID()";
+            return new PropertyLocation { Id = Convert.ToInt32(await command.ExecuteScalarAsync()) };
+        }
+        catch (MySqlException ex) when (ex.Number == 1062)
+        {
+            // Only a duplicate key becomes the DbUpdateException the tests expect; any other error stays as it is.
+            throw new DbUpdateException(ex.Message, ex);
+        }
     }
 
     private async Task CreateDetached(TailBiteOutbreak outbreak)
