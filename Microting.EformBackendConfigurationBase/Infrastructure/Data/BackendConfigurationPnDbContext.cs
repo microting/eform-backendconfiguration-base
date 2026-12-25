@@ -338,6 +338,14 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<AreaTypeModule> AreaTypeModules { get; set; }
     public DbSet<AreaTypeModuleVersion> AreaTypeModuleVersions { get; set; }
 
+    // Compliance (ny) Medarbejdere (N4): per-worker fields, the role lookup and per-group settings.
+    public DbSet<WorkerProfile> WorkerProfiles { get; set; }
+    public DbSet<WorkerProfileVersion> WorkerProfileVersions { get; set; }
+    public DbSet<WorkerRole> WorkerRoles { get; set; }
+    public DbSet<WorkerRoleVersion> WorkerRoleVersions { get; set; }
+    public DbSet<WorkerGroupSetting> WorkerGroupSettings { get; set; }
+    public DbSet<WorkerGroupSettingVersion> WorkerGroupSettingVersions { get; set; }
+
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
@@ -843,6 +851,15 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<PropertyLocation>().HasOne<AreaType>().WithMany().HasForeignKey(x => x.AreaTypeId)
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<PropertyLocation>().HasIndex(e => e.AreaTypeId);
+
+        // Compliance (ny) Medarbejdere (N4). All unique indexes are unfiltered: removed rows keep their key, so a
+        // caller revives a removed row instead of creating a second one. Unique Initials allow many NULLs.
+        modelBuilder.Entity<WorkerProfile>().HasIndex(e => e.SiteId).IsUnique();
+        modelBuilder.Entity<WorkerProfile>().HasIndex(e => e.Initials).IsUnique();
+        modelBuilder.Entity<WorkerProfile>().HasOne<WorkerRole>().WithMany().HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WorkerRole>().HasIndex(e => e.Key).IsUnique();
+        modelBuilder.Entity<WorkerGroupSetting>().HasIndex(e => e.TagId).IsUnique();
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
