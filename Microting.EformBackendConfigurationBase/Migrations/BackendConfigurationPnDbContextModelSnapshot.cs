@@ -8540,6 +8540,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("CVR")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("City")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("ComplianceStatus")
                         .HasColumnType("int");
 
@@ -8591,6 +8594,15 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("OwnerName")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Street")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("TimeZone")
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
@@ -8610,6 +8622,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.Property<bool>("WorkorderEnable")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ZipCode")
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -8708,6 +8723,12 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int?>("AreaTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ClosedByUserId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -8857,6 +8878,12 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int?>("AreaTypeId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ClosedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -9003,6 +9030,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("CVR")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("City")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("ComplianceStatus")
                         .HasColumnType("int");
 
@@ -9054,8 +9084,17 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("OwnerName")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("PropertyId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Street")
+                        .HasColumnType("longtext");
 
                     b.Property<string>("TimeZone")
                         .HasColumnType("longtext");
@@ -9075,6 +9114,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.Property<bool>("WorkorderEnable")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ZipCode")
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 

@@ -24,6 +24,7 @@ SOFTWARE.
 
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Const;
@@ -51,6 +52,11 @@ public class PropertyLocation : PnBase
 
     // The area's optional type (AreaTypes); a foreign key to AreaType (Restrict) with no navigation.
     public int? AreaTypeId { get; set; }
+
+    // Set when the area is closed (Afslut); null while it is open. Nothing reads it yet.
+    public DateTime? ClosedAt { get; set; }
+
+    public int? ClosedByUserId { get; set; }
 
     public virtual ICollection<PropertyLocationModule> Modules { get; set; } = new List<PropertyLocationModule>();
 }

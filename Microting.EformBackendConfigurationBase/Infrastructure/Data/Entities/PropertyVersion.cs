@@ -72,4 +72,14 @@ public class PropertyVersion : PnBase
     public string MainMailAddress { get; set; }
 
     public string TimeZone { get; set; }
+
+    public string Street { get; set; }
+
+    public string ZipCode { get; set; }
+
+    public string City { get; set; }
+
+    public string OwnerName { get; set; }
+
+    public string Source { get; set; }
 }

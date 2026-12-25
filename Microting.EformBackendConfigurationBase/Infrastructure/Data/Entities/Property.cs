@@ -86,4 +86,15 @@ public class Property: PnBase
     public string TimeZone { get; set; }
 
     public virtual List<PropertyFile> PropertyFiles { get; set; } = new();
+
+    // Structured address, owner and origin (N2). Null on rows created before them; nothing reads them yet.
+    public string Street { get; set; }
+
+    public string ZipCode { get; set; }
+
+    public string City { get; set; }
+
+    public string OwnerName { get; set; }
+
+    public string Source { get; set; }
 }
