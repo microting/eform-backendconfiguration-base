@@ -24,6 +24,7 @@ SOFTWARE.
 
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
+using System;
 using System.ComponentModel.DataAnnotations;
 using Const;
 
@@ -47,4 +48,8 @@ public class PropertyLocationVersion : PnBase
     public string QrCode { get; set; }
 
     public int? AreaTypeId { get; set; }
+
+    public DateTime? ClosedAt { get; set; }
+
+    public int? ClosedByUserId { get; set; }
 }
