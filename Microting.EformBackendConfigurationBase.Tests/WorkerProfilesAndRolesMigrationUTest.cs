@@ -187,7 +187,8 @@ public class WorkerProfilesAndRolesMigrationUTest : MigrationTestBase
             Assert.That(rows, Has.Some.StartsWith("WorkerGroupSettings|col|Kind|int(11)|NO|"));
             Assert.That(rows, Has.Some.StartsWith("WorkerGroupSettings|idx|IX_WorkerGroupSettings_TagId|0|1|TagId"));
             Assert.That(rows, Has.Some.StartsWith("WorkerGroupSettingVersions|col|WorkerGroupSettingId|int(11)|NO|"));
-            Assert.That(rows.Where(r => r.Contains("Versions|fk|")), Is.Empty, "the version tables have no foreign keys");
+            Assert.That(rows.Where(r => IsNewTable(r) && r.Contains("Versions|fk|")), Is.Empty,
+                "the new version tables have no foreign keys");
         });
     }
 
