@@ -174,6 +174,8 @@ public abstract class DbTestFixture
             "ArchiveFolderVersions",
             "LederAssignments",
             "LederAssignmentVersions",
+            "AdhocTaskPlaces",
+            "AdhocTaskPlaceVersions",
             "WorkerProfiles",
             "WorkerProfileVersions",
             "WorkerGroupSettings",
