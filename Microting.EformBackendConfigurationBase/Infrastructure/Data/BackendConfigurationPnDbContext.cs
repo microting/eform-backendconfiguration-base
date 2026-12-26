@@ -217,8 +217,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<LederAssignment> LederAssignments { get; set; }
     public DbSet<LederAssignmentVersion> LederAssignmentVersions { get; set; }
 
-    public DbSet<ChemicalLocation> ChemicalLocations { get; set; }
-    public DbSet<ChemicalLocationVersion> ChemicalLocationVersions { get; set; }
+    public DbSet<ChemicalPlaceDetail> ChemicalPlaceDetails { get; set; }
+    public DbSet<ChemicalPlaceDetailVersion> ChemicalPlaceDetailVersions { get; set; }
     public DbSet<ChemicalPlacement> ChemicalPlacements { get; set; }
     public DbSet<ChemicalPlacementVersion> ChemicalPlacementVersions { get; set; }
     public DbSet<ChemicalStockEntry> ChemicalStockEntries { get; set; }
@@ -433,11 +433,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<FileReadTag>().HasIndex(e => e.SdkTagId);
 
         // flutter-chemistry inventory (spec §5.1).
-        modelBuilder.Entity<ChemicalLocation>()
-            .HasIndex(e => new { e.PropertyId, e.WorkflowState });
-
         modelBuilder.Entity<ChemicalPlacement>()
-            .HasIndex(e => new { e.LocationId, e.RemovedAt });
+            .HasIndex(e => new { e.PropertyLocationId, e.RemovedAt });
 
         modelBuilder.Entity<ChemicalPlacement>()
             .HasIndex(e => e.ChemicalId);
@@ -745,6 +742,12 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<TailBiteOccupancy>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<TailBiteRule>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<TailBiteOutbreak>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+
+        // Kemi points at the shared places (SharedAreasKemi). Restrict: places are soft-deleted. One details row per
+        // area, removed rows included (unfiltered unique index): a caller revives a removed row.
+        modelBuilder.Entity<ChemicalPlacement>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ChemicalPlaceDetail>().HasOne<PropertyLocation>().WithMany().HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ChemicalPlaceDetail>().HasIndex(e => e.PropertyLocationId).IsUnique();
 
         // Rollouts (AddControlRollouts, new tables only). PropertyId, LastRunId, PropertyLocationId and
         // ControlTaskLink.ControlTemplateId are loose keys; AreaRulePlanningId and ItemPlanningId point to the

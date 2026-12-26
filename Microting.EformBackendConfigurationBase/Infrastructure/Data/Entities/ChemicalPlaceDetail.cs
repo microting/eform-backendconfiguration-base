@@ -25,22 +25,14 @@ SOFTWARE.
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 /// <summary>
-/// A flat storage location on a property (flutter-chemistry spec §5.1).
-/// Archived = WorkflowState "removed"; allowed only while no placement is open.
+/// Kemi's own data for a Kemi place: a shared area (PropertyLocation) with a live Chemicals module row. The name,
+/// parent and property are the area's. One row per area, removed rows included: a caller revives a removed row.
 /// </summary>
-public class ChemicalLocation : PnBase
+public class ChemicalPlaceDetail : PnBase
 {
-    public int PropertyId { get; set; }
-
-    [ForeignKey("PropertyId")]
-    public virtual Property Property { get; set; }
-
-    [Required]
-    [StringLength(250)]
-    public string Name { get; set; }
+    public int PropertyLocationId { get; set; }
 
     public string Description { get; set; }
 

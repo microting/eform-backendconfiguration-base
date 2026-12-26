@@ -32,6 +32,8 @@ using Infrastructure.Data.Entities;
 using Infrastructure.Enum;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using LocationModule = Infrastructure.Const.LocationModule;
+using PropertyLocationKind = Infrastructure.Const.PropertyLocationKind;
 
 [TestFixture]
 public class ChemicalInventoryUTest : DbTestFixture
@@ -49,22 +51,26 @@ public class ChemicalInventoryUTest : DbTestFixture
         return property;
     }
 
-    private async Task<ChemicalLocation> CreateLocation(Property property)
+    private async Task<PropertyLocation> CreateKemiPlace(Property property)
     {
-        var location = new ChemicalLocation
+        var area = new PropertyLocation
         {
-            PropertyId = property.Id, Name = "Kemirum", Description = "Bag laden", SortOrder = 1,
+            PropertyId = property.Id, Kind = PropertyLocationKind.Room, Name = "Kemirum",
             CreatedByUserId = 1, UpdatedByUserId = 1,
         };
-        await location.Create(DbContext);
-        return location;
+        await area.Create(DbContext);
+        await new PropertyLocationModule
+        {
+            PropertyLocationId = area.Id, Module = LocationModule.Chemicals, CreatedByUserId = 1, UpdatedByUserId = 1,
+        }.Create(DbContext);
+        return area;
     }
 
-    private async Task<ChemicalPlacement> CreatePlacement(ChemicalLocation location)
+    private async Task<ChemicalPlacement> CreatePlacement(PropertyLocation area)
     {
         var placement = new ChemicalPlacement
         {
-            LocationId = location.Id, ChemicalId = 4711, ProductId = null, PlacementNote = "Hylde 2",
+            PropertyLocationId = area.Id, ChemicalId = 4711, ProductId = null, PlacementNote = "Hylde 2",
             RegisteredByUserId = 3, RegisteredAt = new DateTime(2026, 9, 1, 8, 0, 0, DateTimeKind.Utc),
             ObservedStatus = 5, CreatedByUserId = 3, UpdatedByUserId = 3,
         };
@@ -72,30 +78,51 @@ public class ChemicalInventoryUTest : DbTestFixture
         return placement;
     }
 
-    [Test]
-    public async Task ChemicalLocation_CreateAndUpdate_WritesOneVersionPerChange()
+    private static ChemicalPlaceDetail NewDetail(PropertyLocation area) => new()
     {
-        var location = await CreateLocation(await CreateProperty());
+        PropertyLocationId = area.Id, Description = "Bag laden", SortOrder = 1, CreatedByUserId = 1, UpdatedByUserId = 1,
+    };
 
-        location.Name = "Kemiskab";
-        location.PhotoFileName = "chemical-location-1-abc.jpg";
-        await location.Update(DbContext);
+    [Test]
+    public async Task ChemicalPlaceDetail_CreateAndUpdate_WritesOneVersionPerChange()
+    {
+        var area = await CreateKemiPlace(await CreateProperty());
+        var detail = NewDetail(area);
+        await detail.Create(DbContext);
 
-        var stored = await DbContext.ChemicalLocations.AsNoTracking().SingleAsync(x => x.Id == location.Id);
-        var versions = await DbContext.ChemicalLocationVersions.AsNoTracking()
-            .Where(x => x.ChemicalLocationId == location.Id).OrderBy(x => x.Version).ToListAsync();
+        detail.Description = "Ved vaskepladsen";
+        detail.PhotoFileName = "chemical-location-1-abc.jpg";
+        await detail.Update(DbContext);
 
-        Assert.That(stored.Name, Is.EqualTo("Kemiskab"));
+        var stored = await DbContext.ChemicalPlaceDetails.AsNoTracking().SingleAsync(x => x.Id == detail.Id);
+        var versions = await DbContext.ChemicalPlaceDetailVersions.AsNoTracking()
+            .Where(x => x.ChemicalPlaceDetailId == detail.Id).OrderBy(x => x.Version).ToListAsync();
+
+        Assert.That(stored.Description, Is.EqualTo("Ved vaskepladsen"));
         Assert.That(stored.Version, Is.EqualTo(2));
-        Assert.That(versions.Select(x => x.Name), Is.EqualTo(new[] { "Kemirum", "Kemiskab" }));
+        Assert.That(versions.Select(x => x.Description), Is.EqualTo(new[] { "Bag laden", "Ved vaskepladsen" }));
+        Assert.That(versions.Select(x => x.PropertyLocationId), Is.All.EqualTo(area.Id));
         Assert.That(versions[1].PhotoFileName, Is.EqualTo("chemical-location-1-abc.jpg"));
         Assert.That(versions[1].SortOrder, Is.EqualTo(1));
     }
 
     [Test]
+    public async Task ChemicalPlaceDetail_SecondRowForSameArea_IsRejected_EvenWhenTheFirstIsRemoved()
+    {
+        var area = await CreateKemiPlace(await CreateProperty());
+        var detail = NewDetail(area);
+        await detail.Create(DbContext);
+        await detail.Delete(DbContext);
+
+        DbContext.ChangeTracker.Clear();
+
+        await Assert.ThatAsync(async () => await NewDetail(area).Create(DbContext), Throws.InstanceOf<DbUpdateException>());
+    }
+
+    [Test]
     public async Task ChemicalPlacement_Close_PersistsNullableFieldsAndReasonEnum()
     {
-        var placement = await CreatePlacement(await CreateLocation(await CreateProperty()));
+        var placement = await CreatePlacement(await CreateKemiPlace(await CreateProperty()));
 
         placement.RemovedAt = new DateTime(2026, 9, 20, 8, 0, 0, DateTimeKind.Utc);
         placement.RemovedByUserId = 4;
@@ -117,7 +144,7 @@ public class ChemicalInventoryUTest : DbTestFixture
     [Test]
     public async Task ChemicalStockEntry_Amounts_KeepThreeDecimalsAndSign()
     {
-        var placement = await CreatePlacement(await CreateLocation(await CreateProperty()));
+        var placement = await CreatePlacement(await CreateKemiPlace(await CreateProperty()));
         var entry = new ChemicalStockEntry
         {
             PlacementId = placement.Id, Kind = ChemicalStockEntryKindEnum.Consumed, Unit = ChemicalStockUnitEnum.L,
@@ -177,7 +204,7 @@ public class ChemicalInventoryUTest : DbTestFixture
     [Test]
     public async Task ChemicalAlertLog_Create_WritesVersion()
     {
-        var placement = await CreatePlacement(await CreateLocation(await CreateProperty()));
+        var placement = await CreatePlacement(await CreateKemiPlace(await CreateProperty()));
         var log = new ChemicalAlertLog
         {
             PlacementId = placement.Id, Threshold = ChemicalAlertThresholdEnum.OneMonth,
