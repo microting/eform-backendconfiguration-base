@@ -346,6 +346,14 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<WorkerGroupSetting> WorkerGroupSettings { get; set; }
     public DbSet<WorkerGroupSettingVersion> WorkerGroupSettingVersions { get; set; }
 
+    // Shared areas in Adhoc and for slurry tanks (6c, SharedAreasAdhocAndTanks): links and the switch's runs.
+    public DbSet<AdhocAreaPlace> AdhocAreaPlaces { get; set; }
+    public DbSet<AdhocAreaPlaceVersion> AdhocAreaPlaceVersions { get; set; }
+    public DbSet<AreaRulePlace> AreaRulePlaces { get; set; }
+    public DbSet<AreaRulePlaceVersion> AreaRulePlaceVersions { get; set; }
+    public DbSet<SharedAreaSwitchRun> SharedAreaSwitchRuns { get; set; }
+    public DbSet<SharedAreaSwitchRunVersion> SharedAreaSwitchRunVersions { get; set; }
+
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
@@ -863,6 +871,21 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<WorkerRole>().HasIndex(e => e.Key).IsUnique();
         modelBuilder.Entity<WorkerGroupSetting>().HasIndex(e => e.TagId).IsUnique();
+
+        // Shared areas in Adhoc and for slurry tanks (6c). New tables only; the FKs restrict (areas, Adhoc areas and
+        // rules are soft-deleted). The unique indexes are unfiltered: a removed link keeps its keys and is revived.
+        modelBuilder.Entity<AdhocAreaPlace>().HasOne<AdhocArea>().WithMany().HasForeignKey(e => e.AdhocAreaId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AdhocAreaPlace>().HasOne<PropertyLocation>().WithMany()
+            .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AdhocAreaPlace>().HasIndex(e => e.AdhocAreaId).IsUnique();
+        modelBuilder.Entity<AdhocAreaPlace>().HasIndex(e => e.PropertyLocationId).IsUnique();
+        modelBuilder.Entity<AreaRulePlace>().HasOne<AreaRule>().WithMany().HasForeignKey(e => e.AreaRuleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AreaRulePlace>().HasOne<PropertyLocation>().WithMany()
+            .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AreaRulePlace>().HasIndex(e => e.AreaRuleId).IsUnique();
+        modelBuilder.Entity<AreaRulePlace>().HasIndex(e => e.PropertyLocationId).IsUnique();
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
