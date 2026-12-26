@@ -26,14 +26,12 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System.ComponentModel.DataAnnotations;
 
-public class ChemicalLocationVersion : PnBase
+// PnBase.MapVersion copies ChemicalPlaceDetail into this type by property name; the names must match.
+public class ChemicalPlaceDetailVersion : PnBase
 {
-    public int ChemicalLocationId { get; set; }
+    public int ChemicalPlaceDetailId { get; set; }
 
-    public int PropertyId { get; set; }
-
-    [StringLength(250)]
-    public string Name { get; set; }
+    public int PropertyLocationId { get; set; }
 
     public string Description { get; set; }
 

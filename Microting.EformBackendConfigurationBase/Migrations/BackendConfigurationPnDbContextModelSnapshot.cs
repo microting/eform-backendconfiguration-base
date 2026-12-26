@@ -3486,7 +3486,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.ToTable("ChemicalAlertLogVersions");
                 });
 
-            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalLocation", b =>
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPlaceDetail", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3503,16 +3503,11 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
-
                     b.Property<string>("PhotoFileName")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
-                    b.Property<int>("PropertyId")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("SortOrder")
@@ -3533,12 +3528,13 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PropertyId", "WorkflowState");
+                    b.HasIndex("PropertyLocationId")
+                        .IsUnique();
 
-                    b.ToTable("ChemicalLocations");
+                    b.ToTable("ChemicalPlaceDetails");
                 });
 
-            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalLocationVersion", b =>
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPlaceDetailVersion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3546,7 +3542,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ChemicalLocationId")
+                    b.Property<int>("ChemicalPlaceDetailId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -3558,15 +3554,11 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
-                    b.Property<string>("Name")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
-
                     b.Property<string>("PhotoFileName")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
-                    b.Property<int>("PropertyId")
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<int>("SortOrder")
@@ -3587,7 +3579,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ChemicalLocationVersions");
+                    b.ToTable("ChemicalPlaceDetailVersions");
                 });
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPlacement", b =>
@@ -3607,9 +3599,6 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("MovedFromPlacementId")
                         .HasColumnType("int");
 
@@ -3620,6 +3609,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("RegisteredAt")
@@ -3657,7 +3649,7 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     b.HasIndex("ChemicalId");
 
-                    b.HasIndex("LocationId", "RemovedAt");
+                    b.HasIndex("PropertyLocationId", "RemovedAt");
 
                     b.ToTable("ChemicalPlacements");
                 });
@@ -3682,9 +3674,6 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("MovedFromPlacementId")
                         .HasColumnType("int");
 
@@ -3695,6 +3684,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PropertyLocationId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("RegisteredAt")
@@ -12526,26 +12518,22 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Navigation("Placement");
                 });
 
-            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalLocation", b =>
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPlaceDetail", b =>
                 {
-                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.Property", "Property")
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
                         .WithMany()
-                        .HasForeignKey("PropertyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("PropertyLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPlacement", b =>
                 {
-                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalLocation", "Location")
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.PropertyLocation", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("PropertyLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Location");
                 });
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ChemicalPropertySettings", b =>

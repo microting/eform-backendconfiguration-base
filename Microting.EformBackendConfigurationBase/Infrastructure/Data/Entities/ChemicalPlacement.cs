@@ -25,19 +25,16 @@ SOFTWARE.
 namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System;
-using System.ComponentModel.DataAnnotations.Schema;
 using Enum;
 
 /// <summary>
-/// A register product kept at a ChemicalLocation. Open while RemovedAt is null.
+/// A register product kept at a Kemi place: a shared area (PropertyLocation) that Kemi uses. Open while RemovedAt
+/// is null.
 /// ChemicalId/ProductId reference the customer's chemical-base copy (no FK across databases).
 /// </summary>
 public class ChemicalPlacement : PnBase
 {
-    public int LocationId { get; set; }
-
-    [ForeignKey("LocationId")]
-    public virtual ChemicalLocation Location { get; set; }
+    public int PropertyLocationId { get; set; }
 
     public int ChemicalId { get; set; }
 

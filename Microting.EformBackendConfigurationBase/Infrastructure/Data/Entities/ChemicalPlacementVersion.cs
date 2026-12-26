@@ -30,7 +30,7 @@ using Enum;
 public class ChemicalPlacementVersion : PnBase
 {
     public int ChemicalPlacementId { get; set; }
-    public int LocationId { get; set; }
+    public int PropertyLocationId { get; set; }
     public int ChemicalId { get; set; }
     public int? ProductId { get; set; }
     public string PlacementNote { get; set; }
