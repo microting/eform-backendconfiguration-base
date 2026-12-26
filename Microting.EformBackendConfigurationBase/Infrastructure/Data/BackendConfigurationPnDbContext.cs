@@ -346,6 +346,10 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<WorkerGroupSetting> WorkerGroupSettings { get; set; }
     public DbSet<WorkerGroupSettingVersion> WorkerGroupSettingVersions { get; set; }
 
+    // Compliance (ny) R4: the shared area of an Adhoc task made from Compliance (ny).
+    public DbSet<AdhocTaskPlace> AdhocTaskPlaces { get; set; }
+    public DbSet<AdhocTaskPlaceVersion> AdhocTaskPlaceVersions { get; set; }
+
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
@@ -863,6 +867,13 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<WorkerRole>().HasIndex(e => e.Key).IsUnique();
         modelBuilder.Entity<WorkerGroupSetting>().HasIndex(e => e.TagId).IsUnique();
+
+        // Compliance (ny) R4. A new table only; the FKs restrict (tasks and areas are soft-deleted). One row per task.
+        modelBuilder.Entity<AdhocTaskPlace>().HasOne<AdhocTaskEntity>().WithMany().HasForeignKey(e => e.AdhocTaskId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AdhocTaskPlace>().HasOne<PropertyLocation>().WithMany()
+            .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AdhocTaskPlace>().HasIndex(e => e.AdhocTaskId).IsUnique();
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
