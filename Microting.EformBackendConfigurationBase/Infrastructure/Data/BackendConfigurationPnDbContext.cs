@@ -341,6 +341,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     // Compliance (ny) Medarbejdere (N4): per-worker fields, the role lookup and per-group settings.
     public DbSet<WorkerProfile> WorkerProfiles { get; set; }
     public DbSet<WorkerProfileVersion> WorkerProfileVersions { get; set; }
+    public DbSet<WorkerFunctionChoice> WorkerFunctionChoices { get; set; }
+    public DbSet<WorkerFunctionChoiceVersion> WorkerFunctionChoiceVersions { get; set; }
     public DbSet<WorkerRole> WorkerRoles { get; set; }
     public DbSet<WorkerRoleVersion> WorkerRoleVersions { get; set; }
     public DbSet<WorkerGroupSetting> WorkerGroupSettings { get; set; }
@@ -874,6 +876,9 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<WorkerRole>().HasIndex(e => e.Key).IsUnique();
         modelBuilder.Entity<WorkerGroupSetting>().HasIndex(e => e.TagId).IsUnique();
+
+        // Compliance (ny) R17b. A new table only. One row per worker and function (see WorkerFunctionChoice).
+        modelBuilder.Entity<WorkerFunctionChoice>().HasIndex(e => new { e.SiteId, e.Function }).IsUnique();
 
         // Compliance (ny) R4. A new table only; the FKs restrict (tasks and areas are soft-deleted). One row per task.
         modelBuilder.Entity<AdhocTaskPlace>().HasOne<AdhocTaskEntity>().WithMany().HasForeignKey(e => e.AdhocTaskId)
