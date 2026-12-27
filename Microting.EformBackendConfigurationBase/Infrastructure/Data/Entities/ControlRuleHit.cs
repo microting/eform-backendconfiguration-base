@@ -31,7 +31,8 @@ using Const;
 
 // One consequence of an answer on one round: one row per (MicrotingSdkCaseId, FieldId, FieldRuleId), the
 // idempotency guard. FieldRuleId 0 is a deviation registered by the office. RemindOn is the reminder's date;
-// AdhocTaskId is the follow-up made for the hit. Every id is a loose key (SDK, Adhoc and Compliance rows).
+// AdhocTaskId is the follow-up made for the hit. LogbookEntryId is set on a logbook hit, which has
+// ControlTaskLinkId 0 and ComplianceId 0. Every id is a loose key (SDK, Adhoc, Compliance and logbook rows).
 public class ControlRuleHit : PnBase
 {
     public int ControlTaskLinkId { get; set; }
@@ -53,6 +54,8 @@ public class ControlRuleHit : PnBase
     public bool EvidenceMissing { get; set; }
 
     public int? AdhocTaskId { get; set; }
+
+    public int? LogbookEntryId { get; set; }
 
     [Column(TypeName = "date")]
     public DateTime? RemindOn { get; set; }

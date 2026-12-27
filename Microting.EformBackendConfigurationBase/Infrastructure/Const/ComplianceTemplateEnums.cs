@@ -48,7 +48,13 @@ public enum FieldRuleCondition
     NotEquals = 2,
     BelowMin = 3,
     AboveMax = 4,
-    OutsideLimits = 5
+    OutsideLimits = 5,
+
+    // Rules 4c (C1): limit operators. ConditionValue holds the invariant number. Written only by the C1 limit editor.
+    LessThan = 6,
+    LessOrEqual = 7,
+    GreaterThan = 8,
+    GreaterOrEqual = 9
 }
 
 /// <summary>What a field rule does when it fires. ActionValue holds days.</summary>

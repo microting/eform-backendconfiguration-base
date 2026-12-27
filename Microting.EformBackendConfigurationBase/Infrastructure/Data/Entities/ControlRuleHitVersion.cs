@@ -53,6 +53,8 @@ public class ControlRuleHitVersion : PnBase
 
     public int? AdhocTaskId { get; set; }
 
+    public int? LogbookEntryId { get; set; }
+
     [Column(TypeName = "date")]
     public DateTime? RemindOn { get; set; }
 

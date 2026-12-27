@@ -350,6 +350,12 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<AdhocTaskPlace> AdhocTaskPlaces { get; set; }
     public DbSet<AdhocTaskPlaceVersion> AdhocTaskPlaceVersions { get; set; }
 
+    // Compliance (ny) logbooks (AddLogbooks): a logbook placed on a property, and its entries.
+    public DbSet<LogbookPlacement> LogbookPlacements { get; set; }
+    public DbSet<LogbookPlacementVersion> LogbookPlacementVersions { get; set; }
+    public DbSet<LogbookEntry> LogbookEntries { get; set; }
+    public DbSet<LogbookEntryVersion> LogbookEntryVersions { get; set; }
+
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
         new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
@@ -806,6 +812,7 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasDatabaseName("UX_ControlRuleHits_Case_Field_Rule");
         modelBuilder.Entity<ControlRuleHit>().HasIndex(e => e.ControlTaskLinkId);
         modelBuilder.Entity<ControlRuleHit>().HasIndex(e => e.AdhocTaskId);
+        modelBuilder.Entity<ControlRuleHit>().HasIndex(e => e.LogbookEntryId);
 
         // Office registrations (AddControlOfficeRegistrations, new tables only). One per SDK case, the only lookup
         // key: Update soft-deletes the Compliance row.
@@ -874,6 +881,21 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<AdhocTaskPlace>().HasOne<PropertyLocation>().WithMany()
             .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AdhocTaskPlace>().HasIndex(e => e.AdhocTaskId).IsUnique();
+
+        // Compliance (ny) logbooks (AddLogbooks, new tables only). Every id is a loose key. Both unique indexes are
+        // unfiltered: a removed placement is revived, never inserted twice; ClientKey is the entry RPCs' idempotency key.
+        modelBuilder.Entity<LogbookPlacement>()
+            .HasIndex(e => new { e.ControlTemplateId, e.PropertyId })
+            .IsUnique()
+            .HasDatabaseName("UX_LogbookPlacements_Template_Property");
+        modelBuilder.Entity<LogbookPlacement>().HasIndex(e => e.PropertyId);
+        modelBuilder.Entity<LogbookEntry>()
+            .HasIndex(e => e.ClientKey)
+            .IsUnique()
+            .HasDatabaseName("UX_LogbookEntries_ClientKey");
+        modelBuilder.Entity<LogbookEntry>().HasIndex(e => new { e.PropertyId, e.SubmittedAt });
+        modelBuilder.Entity<LogbookEntry>().HasIndex(e => new { e.ControlTemplateId, e.SubmittedAt });
+        modelBuilder.Entity<LogbookEntry>().HasIndex(e => e.MicrotingSdkCaseId);
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.
