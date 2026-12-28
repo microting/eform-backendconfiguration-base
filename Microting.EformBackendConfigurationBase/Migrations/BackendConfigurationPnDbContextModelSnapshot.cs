@@ -4982,6 +4982,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<int>("PropertyId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SeenRunNumber")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -5029,6 +5032,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SeenRunNumber")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -5180,6 +5186,115 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ControlRolloutRunVersions");
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRolloutTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ControlRolloutId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ControlSetTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ControlTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("NoTemplate")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkerTagId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkflowState")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ControlSetTemplateId");
+
+                    b.HasIndex("ControlRolloutId", "ControlSetTemplateId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ControlRolloutTemplates_Rollout_SetTemplate");
+
+                    b.ToTable("ControlRolloutTemplates");
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRolloutTemplateVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ControlRolloutId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ControlRolloutTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ControlSetTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ControlTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("NoTemplate")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkerTagId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkflowState")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ControlRolloutTemplateVersions");
                 });
 
             modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRolloutVersion", b =>
@@ -5465,6 +5580,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AddedInVersion")
+                        .HasColumnType("int");
+
                     b.Property<int>("AppliesTo")
                         .HasColumnType("int");
 
@@ -5519,6 +5637,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AddedInVersion")
+                        .HasColumnType("int");
 
                     b.Property<int>("AppliesTo")
                         .HasColumnType("int");
@@ -5673,6 +5794,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<DateTime?>("PlannedStartDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("PropertyId")
                         .HasColumnType("int");
 
@@ -5779,6 +5903,9 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.Property<string>("PendingChange")
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime?>("PlannedStartDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("PropertyId")
                         .HasColumnType("int");
@@ -13027,6 +13154,21 @@ namespace Microting.EformBackendConfigurationBase.Migrations
                     b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRollout", null)
                         .WithMany()
                         .HasForeignKey("ControlRolloutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRolloutTemplate", b =>
+                {
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlRollout", null)
+                        .WithMany()
+                        .HasForeignKey("ControlRolloutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities.ControlSetTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("ControlSetTemplateId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

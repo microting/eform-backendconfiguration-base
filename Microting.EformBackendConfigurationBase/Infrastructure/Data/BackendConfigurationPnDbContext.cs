@@ -301,6 +301,8 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlRolloutPropertyVersion> ControlRolloutPropertyVersions { get; set; }
     public DbSet<ControlRolloutRun> ControlRolloutRuns { get; set; }
     public DbSet<ControlRolloutRunVersion> ControlRolloutRunVersions { get; set; }
+    public DbSet<ControlRolloutTemplate> ControlRolloutTemplates { get; set; }
+    public DbSet<ControlRolloutTemplateVersion> ControlRolloutTemplateVersions { get; set; }
     public DbSet<ControlTaskLink> ControlTaskLinks { get; set; }
     public DbSet<ControlTaskLinkVersion> ControlTaskLinkVersions { get; set; }
     public DbSet<ControlTemplateDraft> ControlTemplateDrafts { get; set; }
@@ -779,6 +781,22 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
             .HasForeignKey(x => x.ControlRolloutId)
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ControlRolloutRun>().HasIndex(e => new { e.ControlRolloutId, e.RunNumber }).IsUnique();
+
+        // EgenkontrolRuns (E2, new table only): a rollout's plan per task, one row per rollout and set row
+        // (unfiltered: a removed row is revived). Named explicitly: EF's generated name is at MariaDB's 64-character
+        // limit.
+        modelBuilder.Entity<ControlRolloutTemplate>().HasOne<ControlRollout>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlRolloutId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlRolloutTemplate>().HasOne<ControlSetTemplate>()
+            .WithMany()
+            .HasForeignKey(x => x.ControlSetTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlRolloutTemplate>()
+            .HasIndex(e => new { e.ControlRolloutId, e.ControlSetTemplateId })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlRolloutTemplates_Rollout_SetTemplate");
         modelBuilder.Entity<ControlTaskLink>().HasOne<ControlRollout>()
             .WithMany()
             .HasForeignKey(x => x.ControlRolloutId)

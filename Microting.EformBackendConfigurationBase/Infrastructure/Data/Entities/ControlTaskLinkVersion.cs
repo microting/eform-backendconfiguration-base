@@ -26,6 +26,7 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Const;
 
 public class ControlTaskLinkVersion : PnBase
@@ -72,4 +73,7 @@ public class ControlTaskLinkVersion : PnBase
 
     [StringLength(1000)]
     public string PendingChange { get; set; }
+
+    [Column(TypeName = "date")]
+    public DateTime? PlannedStartDate { get; set; }
 }

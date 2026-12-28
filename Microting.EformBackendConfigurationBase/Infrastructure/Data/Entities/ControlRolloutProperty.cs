@@ -26,7 +26,7 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 
 // A property a rollout covers, with its own worker group or null for the rollout's default. PropertyId
-// is a loose key.
+// is a loose key. SeenRunNumber is the run whose change marks the admin marked as seen (null: none).
 public class ControlRolloutProperty : PnBase
 {
     public int ControlRolloutId { get; set; }
@@ -34,4 +34,6 @@ public class ControlRolloutProperty : PnBase
     public int PropertyId { get; set; }
 
     public int? WorkerTagId { get; set; }
+
+    public int? SeenRunNumber { get; set; }
 }

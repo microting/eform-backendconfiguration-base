@@ -41,4 +41,6 @@ public class ControlSetTemplateVersion : PnBase
     public int? FallbackRepeatType { get; set; }
 
     public int? FallbackRepeatEvery { get; set; }
+
+    public int? AddedInVersion { get; set; }
 }
