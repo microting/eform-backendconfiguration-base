@@ -320,6 +320,12 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
     public DbSet<ControlOfficeRegistration> ControlOfficeRegistrations { get; set; }
     public DbSet<ControlOfficeRegistrationVersion> ControlOfficeRegistrationVersions { get; set; }
 
+    // Miljøtilsyn setup (MiljoetilsynSetup, E3): the elements switched on per property, and the slurry tanks.
+    public DbSet<ControlSetupElement> ControlSetupElements { get; set; }
+    public DbSet<ControlSetupElementVersion> ControlSetupElementVersions { get; set; }
+    public DbSet<PropertyTank> PropertyTanks { get; set; }
+    public DbSet<PropertyTankVersion> PropertyTankVersions { get; set; }
+
     // Shared calendar links (AddSharedCalendarLinks): show-only calendar links per property.
     public DbSet<SharedCalendarLink> SharedCalendarLinks { get; set; }
     public DbSet<SharedCalendarLinkVersion> SharedCalendarLinkVersions { get; set; }
@@ -919,6 +925,24 @@ public class BackendConfigurationPnDbContext: DbContext, IPluginDbContext
         modelBuilder.Entity<LogbookEntry>().HasIndex(e => new { e.PropertyId, e.SubmittedAt });
         modelBuilder.Entity<LogbookEntry>().HasIndex(e => new { e.ControlTemplateId, e.SubmittedAt });
         modelBuilder.Entity<LogbookEntry>().HasIndex(e => e.MicrotingSdkCaseId);
+
+        // Compliance (ny) Miljøtilsyn setup (MiljoetilsynSetup, E3, new tables only). ControlSetupElements.PropertyId
+        // and .ControlTemplateId are loose keys; the FKs restrict (everything is soft-deleted). Both unique indexes are
+        // unfiltered: a removed row is revived, never inserted twice.
+        modelBuilder.Entity<ControlSetupElement>().HasOne<ControlRollout>().WithMany()
+            .HasForeignKey(e => e.ControlRolloutId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlSetupElement>().HasOne<ControlSetTemplate>().WithMany()
+            .HasForeignKey(e => e.ControlSetTemplateId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlSetupElement>().HasOne<PropertyLocation>().WithMany()
+            .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ControlSetupElement>()
+            .HasIndex(e => new { e.ControlRolloutId, e.PropertyId, e.ControlSetTemplateId, e.LocationKey })
+            .IsUnique()
+            .HasDatabaseName("UX_ControlSetupElements_Rollout_Property_SetTemplate_Location");
+        modelBuilder.Entity<ControlSetupElement>().HasIndex(e => e.PropertyId);
+        modelBuilder.Entity<PropertyTank>().HasOne<PropertyLocation>().WithMany()
+            .HasForeignKey(e => e.PropertyLocationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<PropertyTank>().HasIndex(e => e.PropertyLocationId).IsUnique();
 
         // Every time column is UTC; read it back as DateTimeKind.Utc (datetime(6) stores no kind).
         // No schema change.

@@ -35,7 +35,14 @@ public enum ControlAppliesTo
     Property = 0,
     EachStable = 1,
     EachRoom = 2,
-    EachOutdoor = 3
+    EachOutdoor = 3,
+    // Miljøtilsyn only (E3): one control per stall section ticked for the element (ControlSetupElements), and one
+    // control per open tank of a type (PropertyTanks). The set editor never offers them.
+    EachSelectedStable = 4,
+    EachOpenTank = 5,
+    EachOpenTankWithAlarm = 6,
+    EachClosedTank = 7,
+    EachClosedTankWithAlarm = 8
 }
 
 /// <summary>Kind of a place on a property.</summary>
