@@ -26,13 +26,15 @@ namespace Microting.EformBackendConfigurationBase.Infrastructure.Data.Entities;
 
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Const;
 
 // The task a rollout made for one template on one property and place: one row per (PropertyId,
 // ControlTemplateId, LocationKey, Part, Generation). LocationKey is the PropertyLocationId, or 0 for the property
 // itself; a closed control's next one is the next Generation. AreaRulePlanningId and ItemPlanningId are loose
 // keys to the task; the Written* columns are what was last written to it. PropertyId, ControlTemplateId,
-// PropertyLocationId and LastRunId are loose keys.
+// PropertyLocationId and LastRunId are loose keys. PlannedStartDate is the start date the admin planned (null: none
+// yet, Start is blocked); the inactive task's own start date stays filled until Start writes this one.
 public class ControlTaskLink : PnBase
 {
     public int ControlRolloutId { get; set; }
@@ -75,4 +77,7 @@ public class ControlTaskLink : PnBase
 
     [StringLength(1000)]
     public string PendingChange { get; set; }
+
+    [Column(TypeName = "date")]
+    public DateTime? PlannedStartDate { get; set; }
 }

@@ -34,4 +34,6 @@ public class ControlRolloutPropertyVersion : PnBase
     public int PropertyId { get; set; }
 
     public int? WorkerTagId { get; set; }
+
+    public int? SeenRunNumber { get; set; }
 }
